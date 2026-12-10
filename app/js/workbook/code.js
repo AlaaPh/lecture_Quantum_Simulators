@@ -601,6 +601,206 @@ for k = values
 end
 disp(total/(2*pi))`,
   },
+  // ---------- Exercise 5: beam propagation ----------
+  bpmGlass: {
+    py: `import numpy as np
+
+lam = 1.03            # wavelength in um
+n0 = 1.5              # index of the glass
+k0 = 2*np.pi*n0/lam
+
+N = 512
+dx = 0.5              # um
+x = (np.arange(N) - N//2)*dx
+# the wavenumbers of the Fourier transform
+q = 2*np.pi*np.fft.fftfreq(N, dx)
+
+# one step dz in glass
+def diffract(psi, dz):
+    phi = np.fft.fft(psi)
+    phi = phi*np.exp(-1j*q**2*dz/(2*k0))
+    return np.fft.ifft(phi)
+
+w0 = 5.0
+psi = np.exp(-x**2/w0**2)
+for n in range(100):  # 100 steps of 5 um
+    psi = diffract(psi, 5.0)
+
+# x = 0 is the index N//2
+print(abs(psi[N//2])**2)`,
+    m: `% file diffract.m: one step dz in glass
+function psi = diffract(psi, dz, q, k0)
+    phi = fft(psi);
+    phi = phi.*exp(-1i*q.^2*dz/(2*k0));
+    psi = ifft(phi);
+end
+
+% then, in your script:
+lam = 1.03;           % wavelength in um
+n0 = 1.5;             % index of the glass
+k0 = 2*pi*n0/lam;
+
+N = 512;
+dx = 0.5;             % um
+x = (-N/2 : N/2 - 1)*dx;
+% the wavenumbers of the Fourier transform
+m = [0 : N/2 - 1, -N/2 : -1];
+q = 2*pi*m/(N*dx);
+
+w0 = 5;
+psi = exp(-x.^2/w0^2);
+for n = 1:100         % 100 steps of 5 um
+    psi = diffract(psi, 5, q, k0);
+end
+% x = 0 is the index N/2 + 1
+disp(abs(psi(N/2 + 1))^2)`,
+  },
+  bpmGuide: {
+    py: `# uses x, q, k0, n0, w0, diffract
+# from the part before
+dn0 = 2.4e-3          # index step
+a = 1.2               # um
+
+# the index profile of a waveguide at c
+def guide(c):
+    return dn0*np.exp(-(x - c)**2/a**2)
+
+# one step: index, then diffraction
+def bpmstep(psi, dn, dz):
+    psi = psi*np.exp(1j*k0*dn/n0*dz)
+    return diffract(psi, dz)
+
+dn = guide(0.0)
+psi = np.exp(-x**2/w0**2)
+total = np.sum(abs(psi)**2)
+for n in range(400):  # up to z = 2 mm
+    psi = bpmstep(psi, dn, 5.0)
+
+near = abs(x) < 10
+print(np.sum(abs(psi[near])**2)/total)`,
+    m: `% file guide.m: index profile, waveguide at c
+function dn = guide(c, x)
+    dn0 = 2.4e-3;     % index step
+    a = 1.2;          % um
+    dn = dn0*exp(-(x - c).^2/a^2);
+end
+
+% file bpmstep.m: index, then diffraction
+function psi = bpmstep(psi, dn, dz, q, k0, n0)
+    psi = psi.*exp(1i*k0*dn/n0*dz);
+    psi = diffract(psi, dz, q, k0);
+end
+
+% then, in your script:
+% uses x, q, k0, n0, w0 from the part before
+dn = guide(0, x);
+psi = exp(-x.^2/w0^2);
+total = sum(abs(psi).^2);
+for n = 1:400         % up to z = 2 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+near = abs(x) < 10;
+disp(sum(abs(psi(near)).^2)/total)`,
+  },
+  bpmPhase: {
+    py: `# uses dn, bpmstep from question 2
+psi = np.exp(-x**2/w0**2)
+for n in range(400):  # up to z = 2 mm
+    psi = bpmstep(psi, dn, 5.0)
+before = psi[N//2]    # psi at x = 0
+for n in range(100):  # 0.5 mm more
+    psi = bpmstep(psi, dn, 5.0)
+later = psi[N//2]
+print(np.angle(later/before))`,
+    m: `% uses dn, bpmstep.m from question 2
+psi = exp(-x.^2/w0^2);
+for n = 1:400         % up to z = 2 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+before = psi(N/2 + 1);    % psi at x = 0
+for n = 1:100         % 0.5 mm more
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+later = psi(N/2 + 1);
+disp(angle(later/before))`,
+  },
+  bpmCoupler: {
+    py: `# uses guide, bpmstep from the part before
+s = 17.25             # distance in um
+dn = guide(-s/2) + guide(s/2)
+
+# the part of the light at x >= 0
+def on_right(psi):
+    light = abs(psi)**2
+    return np.sum(light[x >= 0])/np.sum(light)
+
+# the beam starts in the left waveguide
+psi = np.exp(-(x + s/2)**2/w0**2)
+for n in range(1000): # up to z = 5 mm
+    psi = bpmstep(psi, dn, 5.0)
+
+print(on_right(psi))`,
+    m: `% file on_right.m: part of the light at x >= 0
+function p = on_right(psi, x)
+    light = abs(psi).^2;
+    p = sum(light(x >= 0))/sum(light);
+end
+
+% then, in your script:
+% uses guide.m, bpmstep.m from the part before
+s = 17.25;            % distance in um
+dn = guide(-s/2, x) + guide(s/2, x);
+% the beam starts in the left waveguide
+psi = exp(-(x + s/2).^2/w0^2);
+for n = 1:1000        % up to z = 5 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+disp(on_right(psi, x))`,
+  },
+  bpmHalf: {
+    py: `# uses s, dn, on_right from question 1
+psi = np.exp(-(x + s/2)**2/w0**2)
+z = 0.0               # in um
+while on_right(psi) < 0.5:
+    psi = bpmstep(psi, dn, 5.0)
+    z = z + 5.0
+
+# the first step with half of the light
+print(z/1000)         # in mm`,
+    m: `% uses s, dn, on_right.m from question 1
+psi = exp(-(x + s/2).^2/w0^2);
+z = 0;                % in um
+while on_right(psi, x) < 0.5
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+    z = z + 5;
+end
+% the first step with half of the light
+disp(z/1000)          % in mm`,
+  },
+  bpmLaw: {
+    py: `# the same for two other distances
+for s in [15.0, 18.0]:
+    dn = guide(-s/2) + guide(s/2)
+    psi = np.exp(-(x + s/2)**2/w0**2)
+    z = 0.0
+    while on_right(psi) < 0.5:
+        psi = bpmstep(psi, dn, 5.0)
+        z = z + 5.0
+    # J in 1/mm from J*z = pi/4
+    print(np.pi/(4*z/1000))`,
+    m: `% the same for two other distances
+for s = [15, 18]
+    dn = guide(-s/2, x) + guide(s/2, x);
+    psi = exp(-(x + s/2).^2/w0^2);
+    z = 0;
+    while on_right(psi, x) < 0.5
+        psi = bpmstep(psi, dn, 5, q, k0, n0);
+        z = z + 5;
+    end
+    % J in 1/mm from J*z = pi/4
+    disp(pi/(4*z/1000))
+end`,
+  },
 };
 
 // One program is the blocks of one part, in the order of its questions. numbers: what the program prints, as keys of
@@ -614,4 +814,5 @@ export const PROGRAMS = [
   { id: 'zakcode', blocks: ['zakOverlap', 'zakFour', 'zakLoop', 'zakSwap'] },
   { id: 'onsite', blocks: ['onsiteE', 'onsiteZak', 'onsiteZak2'] },
   { id: 'aah', blocks: ['couplings', 'matrix', 'overlap', 'zak', 'zak2', 'plaquette', 'sum', 'band2'] },
+  { id: 'bpm', blocks: ['bpmGlass', 'bpmGuide', 'bpmPhase', 'bpmCoupler', 'bpmHalf', 'bpmLaw'] },
 ];

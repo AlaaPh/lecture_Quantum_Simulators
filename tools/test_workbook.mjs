@@ -1,8 +1,9 @@
 // Tests of the workbook without a browser. Run from the repository root:  node tools/test_workbook.mjs
 // Exit code 1 if any check fails.
-//   1. the models of the page (app/js/workbook/aah.js and lattice.js) against tools/workbook_numbers.json. These
-//      numbers were computed with numpy (the lattice of Exercise 4 in two independent ways, see the note in the file;
-//      Exercises 1 to 3 by tools/workbook_reference.py) and are not produced by the page.
+//   1. the models of the page (app/js/workbook/aah.js, lattice.js and bpm.js) against tools/workbook_numbers.json.
+//      These numbers were computed with numpy (the lattice of Exercise 4 in two independent ways, see the note in the
+//      file; Exercises 1 to 3 by tools/workbook_reference.py; Exercise 5 by tools/bpm_reference.py) and are not
+//      produced by the page.
 //   2. every question of every part: the right answer in the spellings a student uses, a rounded value, every
 //      known wrong value with its own hint, an empty and an unreadable field
 //   3. the numbers that the texts of the page state
@@ -10,11 +11,15 @@
 import { readFileSync } from 'node:fs';
 import * as A from '../app/js/workbook/aah.js';
 import * as L from '../app/js/workbook/lattice.js';
+import * as B from '../app/js/workbook/bpm.js';
 import { parse } from '../app/js/workbook/answers.js';
 import { judge, val, neededDecimals } from '../app/js/workbook/judge.js';
 import { zak } from '../app/js/workbook/zak.js';
 import { pump } from '../app/js/workbook/pump.js';
 import { chern } from '../app/js/workbook/chern.js';
+import { glass } from '../app/js/workbook/glass.js';
+import { guide } from '../app/js/workbook/guide.js';
+import { coupler } from '../app/js/workbook/coupler.js';
 import { CODE } from '../app/js/workbook/code.js';
 import { PARTS as ALL_PARTS, GROUPS, questions, WORDS } from '../app/js/workbook/parts.js';
 
@@ -135,6 +140,48 @@ console.log('1b. the models of Exercises 1 to 3 (app/js/workbook/lattice.js) aga
   num('γ/π with Δ = 0.5, J₁ = 1, J₂ = 2, M = 400', L.zakSSH(1, 2, 0.5, 400).gamma / Math.PI, X.onsite_gamma_over_pi_M400, 1e-9);
   num('the same with M = 50', L.zakSSH(1, 2, 0.5, 50).gamma / Math.PI, X.onsite_gamma_over_pi_M50, 1e-9);
   num('γ/π with Δ = 0.5, J₁ = 2, J₂ = 1, M = 400', L.zakSSH(2, 1, 0.5, 400).gamma / Math.PI, X.onsite_gamma_over_pi_M400_21, 1e-9);
+}
+
+console.log('1c. the model of Exercise 5 (app/js/workbook/bpm.js) against the independent numbers');
+{
+  const X = R.bpm;
+  num('k₀ (1/μm)', B.K0, X.k0, 1e-12);
+  num('Rayleigh length of the beam (μm)', B.rayleigh(), X.rayleigh_w5, 1e-10);
+  num('phase per millimetre in the middle of a waveguide', 1000 * B.INDEX_RATE, X.index_rate_per_mm, 1e-10);
+  { // the Fourier transform of the page against the definition of the discrete Fourier transform, and there and back
+    const N = 64, re = Float64Array.from({ length: N }, (_, n) => Math.sin(0.3 * n * n) + 0.2 * n), im = Float64Array.from({ length: N }, (_, n) => Math.cos(1.7 * n)), fr = Float64Array.from(re), fi = Float64Array.from(im);
+    B.fft(fr, fi); let worst = 0;
+    for (let k = 0; k < N; k++) { let sr = 0, si = 0; for (let n = 0; n < N; n++) { const a = (-TAU * k * n) / N; sr += re[n] * Math.cos(a) - im[n] * Math.sin(a); si += re[n] * Math.sin(a) + im[n] * Math.cos(a); } worst = Math.max(worst, Math.hypot(fr[k] - sr, fi[k] - si)); }
+    B.fft(fr, fi, true); let back = 0; for (let n = 0; n < N; n++) back = Math.max(back, Math.hypot(fr[n] - re[n], fi[n] - im[n]));
+    report(worst < 1e-10 && back < 1e-12, 'the Fourier transform of the page is the discrete Fourier transform, and its inverse brings the numbers back', `${worst.toExponential(1)}, ${back.toExponential(1)}`);
+  }
+  num('beam in glass: |ψ(0)|² after 500 μm, from the steps', B.peakAfter(500), X.peak_500, 1e-10);
+  num('the same from the formula', B.peakFormula(500), X.peak_500_formula, 1e-12);
+  num('width after 1 mm from the formula (μm)', B.widthAt(1000), X.width_1000_formula, 1e-10);
+  list('the usual mistakes of the diffraction step: no n₀ in k₀, no 2π in q, no 2 in 2k₀, a wider start', [B.peakAfter(500, { k0: TAU / B.LAMBDA }), B.peakAfter(500, { qScale: 1 / TAU }), B.peakAfter(500, { half: true }), B.peakAfter(500, { w0: B.W0 * Math.SQRT2 })], [X.peak_500_k0_without_n0, X.peak_500_q_without_2pi, X.peak_500_without_2, X.peak_500_w0_as_sigma], 1e-9);
+  list('one waveguide: light within 10 μm at 1, 2, 3, 5 mm', [1000, 2000, 3000, 5000].map((z) => B.heldAt(z)), ['1', '2', '3', '5'].map((k) => X.held_mm[k]), 1e-9);
+  list('the usual mistakes of the index step: wrong sign, no index step, k₀ in place of k₀/n₀', [B.heldAt(2000, { sign: -1 }), B.heldAt(2000, { noIndex: true }), B.heldAt(2000, { noN0: true })], [X.held_2000_wrong_sign, X.held_2000_no_index, X.held_2000_without_n0], 1e-9);
+  num('one waveguide: turn of ψ(0) from 2 mm to 2.5 mm (rad)', B.phaseGain(2000, 2500), X.phase_2000_2500, 1e-9);
+  num('the same from 2 mm to 3 mm', B.phaseGain(2000, 3000), X.phase_2000_3000, 1e-9);
+  num('the same with k₀ in place of k₀/n₀', B.phaseGain(2000, 2500, { noN0: true }), X.phase_2000_2500_without_n0, 1e-9);
+  num('eigenvalue of the mode (1/mm): integration outward against the matrix on the grid', 1000 * B.modeE(), X.mode_E_per_mm, 2e-5);
+  num('κ of the mode (1/μm)', B.kappa(), X.kappa, 2e-6);
+  report(X.second_E_per_mm > 0 && X.overlap2_beam_mode > 0.96 && X.overlap2_beam_mode < 0.98, 'the waveguide holds one mode only, and the beam of 5 μm puts 97 % of its light into it', `${X.second_E_per_mm}, ${X.overlap2_beam_mode}`);
+  num('two waveguides, s = 17.25 μm: light on the right at 5 mm', B.rightAt(5000), X.right_5000_s1725, 1e-9);
+  list('the same at 3 and 10 mm', [B.rightAt(3000), B.rightAt(10000)], [X.right_mm_s1725['3'], X.right_mm_s1725['10']], 1e-9);
+  list('the usual mistakes: only the left waveguide, the beam at x = 0, waveguides at ±s', [B.rightAt(5000, 17.25, { only: 'left' }), B.rightAt(5000, 17.25, { start: 0 }), B.rightAt(5000, 34.5)], [X.right_5000_only_left_waveguide, X.right_5000_beam_at_0, X.right_5000_waveguides_at_plus_minus_s], 1e-9);
+  for (const s of [15, 16.25, 17.25, 18, 18.25]) {
+    num(`s = ${s} μm: distance at which half of the light is on the right (μm)`, B.halfDistance(s), X.half_distance[String(s)], 1e-6);
+    num(`s = ${s} μm: J from this distance (1/mm)`, B.J(s), X.J_per_mm[String(s)], 1e-9);
+    num(`s = ${s} μm: J from the two supermodes, integration outward against the matrix on the grid`, B.exactJ(s), X.exact_J_per_mm[String(s)], 2e-5);
+    report(Math.abs(B.J(s) / B.exactJ(s) - 1) < 0.006 && Math.abs(B.J(s) / B.law(s) - 1) < 0.014 && close(B.law(s), X.law_per_mm[String(s)], 1e-12), `s = ${s} μm: J of the steps, J of the supermodes and the measured coupling agree`, `${B.J(s).toFixed(5)}, ${B.exactJ(s).toFixed(5)}, ${B.law(s).toFixed(5)}`);
+  }
+  for (const s of [15, 17.25, 18]) num(`s = ${s} μm: the first whole step with half of the light on the right (μm)`, B.halfStep(s), X.half_step[String(s)], 1e-9);
+  num('decay constant from the couplings at 15 and 18 μm (1/μm)', Math.log(B.J(15) / B.J(18)) / 3, X.decay_from_15_18, 1e-9);
+  num('distance of the largest transfer, s = 17.25 μm (μm)', B.fullDistance(), X.full_distance_1725, 1e-9);
+  num('half distance with steps of 20 μm (μm)', B.halfDistance(17.25, { dz: 20 }), X.half_distance_1725_dz20, 1e-6);
+  // what a student's program may do differently without being wrong: the other order of the two halves of a step, a smaller step
+  report(Math.abs(X.half_distance_1725_diffraction_first - X.half_distance['17.25']) < 10 && Math.abs(X.half_distance_1725_dz2 - X.half_distance['17.25']) < 10 && Math.abs(X.held_2000_diffraction_first - X.held_2000) < 0.001 && Math.abs(X.held_2000_dz2 - X.held_2000) < 0.001 && Math.abs(X.phase_2000_2500_diffraction_first - X.phase_2000_2500) < 0.004 && Math.abs(X.phase_2000_2500_dz2 - X.phase_2000_2500) < 0.004 && Math.abs(X.right_5000_s1725_diffraction_first - X.right_5000_s1725) < 0.002, 'the other order of the two halves of a step and a step of 2 μm change the asked numbers by less than a third of their tolerance');
 }
 
 console.log('2. every question');

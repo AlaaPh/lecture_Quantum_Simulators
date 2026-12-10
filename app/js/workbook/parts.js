@@ -11,12 +11,16 @@ import { zakcode } from './zakcode.js';
 import { onsite } from './onsite.js';
 import { pump } from './pump.js';
 import { chern } from './chern.js';
+import { glass } from './glass.js';
+import { guide } from './guide.js';
+import { coupler } from './coupler.js';
 
 export const GROUPS = [
   { id: 'ex1', title: 'Exercise 1', about: 'the state, the matrix H and the chain', demo: 'index.html', parts: [three, chain] },
   { id: 'ex2', title: 'Exercise 2', about: 'moving the light, and the SSH chain', demo: 'exercise2.html', parts: [rk, beam, ssh] },
   { id: 'ex3', title: 'Exercise 3', about: 'the SSH chain in k-space', demo: 'exercise3.html', parts: [kspace, zak, zakcode, onsite] },
   { id: 'ex4', title: 'Exercise 4', about: 'Thouless pump and Chern number', demo: null, parts: [pump, chern] },
+  { id: 'ex5', title: 'Exercise 5', about: 'beam propagation: from the wave equation to the coupling', demo: null, parts: [glass, guide, coupler] },
 ];
 export const PARTS = GROUPS.flatMap((g) => g.parts);
 export const groupOf = (part) => GROUPS.find((g) => g.parts.includes(part));
