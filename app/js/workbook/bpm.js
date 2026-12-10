@@ -53,7 +53,7 @@ export function grid(N = GRID.N, dx = GRID.dx) {
     return { N, dx, x, q };
   });
 }
-// Δn(x) of waveguides at the positions centres; dn: one index step for all, or one for each
+// Δn(x) of waveguides at the positions centres; dn: one index contrast for all, or one for each
 export function profile(g, centres, dn = DN, a = A) {
   const out = new Float64Array(g.N);
   centres.forEach((c, n) => { const d = Array.isArray(dn) ? dn[n] : dn; for (let j = 0; j < g.N; j++) out[j] += d * Math.exp(-((g.x[j] - c) ** 2) / a ** 2); });
@@ -145,7 +145,7 @@ function shoot(centres, even, lo, hi, dn = DN) {
   for (let n = 0; n < 60; n++) { const mid = (lo + hi) / 2; if (end(mid) > 0) lo = mid; else hi = mid; }
   return (lo + hi) / 2;
 }
-export const modeE = (dn = DN) => once(`modeE:${dn}`, () => shoot([0], true, (-K0 * dn) / N0, -1e-6, dn));   // of one waveguide with the index step dn, 1/μm
+export const modeE = (dn = DN) => once(`modeE:${dn}`, () => shoot([0], true, (-K0 * dn) / N0, -1e-6, dn));   // of one waveguide with the index contrast dn, 1/μm
 export const kappa = (E = modeE()) => Math.sqrt(2 * K0 * Math.abs(E));                               // the mode falls as e^{−κ|x|}
 // coupling of two waveguides at the distance s from the two supermodes: J = (E_antiphase − E_in phase)/2, in 1/mm
 export const exactJ = (s) => once(`exactJ:${s}`, () => { const E0 = modeE(), c = [-s / 2, s / 2]; return (1000 * (shoot(c, false, E0, E0 + 1e-3) - shoot(c, true, -INDEX_RATE, E0))) / 2; });
@@ -178,8 +178,8 @@ export const couplingFrom = (zHalf) => (Math.PI * 1000) / (4 * zHalf);   // J in
 export const J = (s, opt) => couplingFrom(halfDistance(s, opt));
 export const couplerMap = (s = 17.25, zmax = LONG, rows = 100) => once(`couplermap:${s}:${zmax}:${rows}`, () => { const g = grid(); return map(gauss(g, -s / 2), profile(g, [-s / 2, s / 2]), g, zmax, rows); });
 
-// ---------- two waveguides with different index steps ----------
-// The left waveguide has the index step dnLeft, the right one dnRight, the beam starts left. Returns the largest part
+// ---------- two waveguides with different index contrasts ----------
+// The left waveguide has the index contrast dnLeft, the right one dnRight, the beam starts left. Returns the largest part
 // of the light that is ever at x ≥ 0 up to 16 mm, and where (μm).
 export function detunedMax(dnLeft, dnRight, s = 17.25) {
   return once(`detuned:${dnLeft}:${dnRight}:${s}`, () => {
@@ -199,10 +199,10 @@ export const detunedCurve = (dnLeft, dnRight, s = 17.25) => once(`detunedcurve:$
 // on. Waveguide 1 stands at −82.5 μm, waveguide 11 at +82.5 μm.
 export const SSH = { n: 11, first: 18, second: 15, x1: -82.5, z: 35000, low: 2.35e-3, high: 2.45e-3 };
 export function sshPositions(first = SSH.first, second = SSH.second) { const xs = [SSH.x1]; for (let n = 0; n < SSH.n - 1; n++) xs.push(xs[n] + (n % 2 === 0 ? first : second)); return xs; }
-// the index steps with an on-site term: the odd waveguides (1, 3, …) get dnOdd, the even ones dnEven
+// the index contrasts with an on-site term: the odd waveguides (1, 3, …) get dnOdd, the even ones dnEven
 export const onsite = (dnOdd = SSH.low, dnEven = SSH.high) => Array.from({ length: SSH.n }, (_, n) => (n % 2 === 0 ? dnOdd : dnEven));
 // The part of the light in each waveguide (the points nearer to it than to any other) after the distance z.
-// opt: start (waveguide 1 … 11), z, dn (index steps), first, second (the two distances).
+// opt: start (waveguide 1 … 11), z, dn (index contrasts), first, second (the two distances).
 export function sshRun(opt = {}) {
   return once(`ssh:${JSON.stringify(opt)}`, () => {
     const g = grid(), xs = sshPositions(opt.first, opt.second), start = opt.start ?? 1, psi = gauss(g, xs[start - 1]);

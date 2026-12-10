@@ -179,7 +179,7 @@ out['half_distance_1725_dz2'] = float(half_distance(17.25, 2.0))
 out['half_distance_1725_dz20'] = float(half_distance(17.25, 20.0))
 out['right_5000_s1725_diffraction_first'] = float(coupler(17.25, 5000, first='diffraction')[-1])
 
-# ---------- two waveguides with different index steps ----------
+# ---------- two waveguides with different index contrasts ----------
 LOW, HIGH = 2.35e-3, 2.45e-3
 out['mode_E_per_mm_low_high'] = [float(1000 * np.linalg.eigvalsh(matrix(profile([0.0], d)))[0]) for d in (LOW, HIGH)]
 out['onsite_delta_per_mm'] = (out['mode_E_per_mm_low_high'][0] - out['mode_E_per_mm_low_high'][1]) / 2

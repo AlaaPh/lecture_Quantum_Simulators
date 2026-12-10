@@ -183,8 +183,8 @@ below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, a
   Equal distances of 16.5 μm: 0.008.
 - On-site term: E₀ = −2.8475 and −3.0546 mm⁻¹ for Δn₀ = 2.35 and 2.45·10⁻³, so Δ = 0.1036 mm⁻¹. Two such
   waveguides at 17.25 μm exchange at most 0.555 of the light (two numbers: J²/(J² + Δ²) = 0.552). Chain with the
-  smaller index step on the odd waveguides: 0.523 in waveguide 1 at 35 mm (it varies from 0.46 to 0.55 between 30 and
-  40 mm); with the two index steps exchanged 0.437. The phase of the light in waveguide 1 is too disturbed by the
+  smaller index contrast on the odd waveguides: 0.523 in waveguide 1 at 35 mm (it varies from 0.46 to 0.55 between 30 and
+  40 mm); with the two index contrasts exchanged 0.437. The phase of the light in waveguide 1 is too disturbed by the
   rest of the light to read the shift +Δ of the edge state from it; the workbook does not ask for it.
 - Not in the workbook: a second transverse direction, losses, the curved waveguides of the pump, an absorbing edge.
 

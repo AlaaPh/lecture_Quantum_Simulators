@@ -17,7 +17,7 @@ const steps = [
   { type: 'info', title: 'A waveguide in six small questions', button: 'Start',
     html: `<p class="step-text">A waveguide is a line in the glass along which the refractive index is a little higher. In this workbook the index of one waveguide at x = 0 is raised by</p>
       <div class="step-formula">${PROFILE}</div>
-      <p class="step-text">Now the second term of the wave equation counts: <span class="nb">−(k<sub>0</sub>/n<sub>0</sub>) · Δn(x) · ψ.</span> It acts like a potential in the Schrödinger equation. A higher index is a lower potential: the waveguide is a well.</p>
+      <p class="step-text">Δn<sub>0</sub> is the index contrast of the waveguide, and a sets its width. Now the second term of the wave equation counts: <span class="nb">−(k<sub>0</sub>/n<sub>0</sub>) · Δn(x) · ψ.</span> It acts like a potential in the Schrödinger equation. A higher index is a lower potential: the waveguide is a well.</p>
       <p class="step-text">The two numbers Δn<sub>0</sub> and a are chosen so that the waveguides of this workbook couple as strongly as the waveguides of the experiment. You check this in the next part.</p>`,
     pic: pic({ kind: 'index' }) },
   { type: 'number', text: 'Leave the diffraction out for a moment. Then the equation is <span class="nb">i ∂ψ/∂z = −(k<sub>0</sub>/n<sub>0</sub>) · Δn(x) · ψ</span> at each point x, and the light there only turns its phase:',

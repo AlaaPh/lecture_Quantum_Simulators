@@ -1,6 +1,6 @@
 // Exercise 5, fourth part: the SSH chain by beam propagation (task 10). Eleven waveguides whose distances alternate
 // between 18 μm and 15 μm; the edge state at the end with the weak coupling; the other end; and the on-site term of
-// task 10b: a different index step for every second waveguide.
+// task 10b: a different index contrast for every second waveguide.
 import { cmapSeq, rgbToCss } from '../theme.js';
 import { tag, axes, minus, curve, dash, dot, bars, heat } from './draw.js';
 import { DN, A, SSH, modeE, sshPositions, onsite, sshRun, sshLight, sshMap, detunedMax, detunedCurve, couplerRun, LONG, edgeRatio, edgeWeight } from './bpm.js';
@@ -54,31 +54,31 @@ const steps = [
     wrongs: [{ ref: stays, tol: 0.012, text: 'This is the start in waveguide 1. Start the beam at x₁₁ = +82.5 μm and count the points with x > 75 μm.' }],
     after: () => `${f(leaves(), 2)}: the light has left waveguide 11. This end of the chain has the strong coupling, and no state with E = 0 sits there. An edge state needs the weak coupling at its end.`,
     pic: (ok) => (ok ? { kind: 'map', start: 11 } : { kind: 'chain', ends: true, beam: 11 }) },
-  { type: 'number', text: () => `Task 10b: how do you add an on-site potential? In the matrix H it was a number +Δ or −Δ on the diagonal. The diagonal of H holds the eigenvalue E<sub>0</sub> of the mode of each waveguide, and E<sub>0</sub> depends on the index step. Measured as in the part "A waveguide": <span class="nb">E<sub>0</sub> = ${f(E_LOW(), 4)} mm<sup>−1</sup></span> for <span class="nb">Δn<sub>0</sub> = 2.35 · 10<sup>−3</sup></span> and <span class="nb">E<sub>0</sub> = ${f(E_HIGH(), 4)} mm<sup>−1</sup></span> for <span class="nb">Δn<sub>0</sub> = 2.45 · 10<sup>−3</sup>.</span>`,
+  { type: 'number', text: () => `Task 10b: how do you add an on-site potential? In the matrix H it was a number +Δ or −Δ on the diagonal. The diagonal of H holds the eigenvalue E<sub>0</sub> of the mode of each waveguide, and E<sub>0</sub> depends on the index contrast. Measured as in the part "A waveguide": <span class="nb">E<sub>0</sub> = ${f(E_LOW(), 4)} mm<sup>−1</sup></span> for <span class="nb">Δn<sub>0</sub> = 2.35 · 10<sup>−3</sup></span> and <span class="nb">E<sub>0</sub> = ${f(E_HIGH(), 4)} mm<sup>−1</sup></span> for <span class="nb">Δn<sub>0</sub> = 2.45 · 10<sup>−3</sup>.</span>`,
     ask: 'The two eigenvalues differ by 2Δ. Calculate Δ.', label: 'Δ =', unit: 'mm⁻¹', ref: DELTA, tol: 0.002, ph: '0.000',
     hint: '3.0546 − 2.8475 = 0.2071. Take half of it.', how: 'Δ = (3.0546 − 2.8475) mm⁻¹ / 2 = 0.2071 mm⁻¹ / 2 = 0.104 mm⁻¹.',
     wrongs: [{ ref: () => 2 * DELTA(), tol: 0.002, text: 'This is the difference of the two eigenvalues, 2Δ. Take half of it.' },
       { ref: () => -(E_LOW() + E_HIGH()) / 2, tol: 0.01, text: 'This is the mean of the two eigenvalues. Δ is half of their difference.' }],
-    after: () => `Δ = ${f(DELTA(), 3)} mm⁻¹. The waveguides with the smaller index step lie Δ above the middle, those with the larger one Δ below. An index step that differs by 4 % shifts the eigenvalues apart by as much as two weak couplings. In the experiment neighbouring waveguides differed a little, because each one was written next to the one before, and this difference had to be measured.`,
+    after: () => `Δ = ${f(DELTA(), 3)} mm⁻¹. The waveguides with the smaller index contrast lie Δ above the middle, those with the larger one Δ below. An index contrast that differs by 4 % shifts the eigenvalues apart by as much as two weak couplings. In the experiment neighbouring waveguides differed a little, because each one was written next to the one before, and this difference had to be measured.`,
     pic: (ok) => ({ kind: 'steps', delta: ok }) },
-  { type: 'number', text: 'First see what an on-site term does to two waveguides. Take the two of the last part, 17.25 μm apart, but give the left one the index step <span class="nb">2.35 · 10<sup>−3</sup></span> and the right one <span class="nb">2.45 · 10<sup>−3</sup>.</span> The beam starts in the left one. Go to z = 16 mm.',
+  { type: 'number', text: 'First see what an on-site term does to two waveguides. Take the two of the last part, 17.25 μm apart, but give the left one the index contrast <span class="nb">2.35 · 10<sup>−3</sup></span> and the right one <span class="nb">2.45 · 10<sup>−3</sup>.</span> The beam starts in the left one. Go to z = 16 mm.',
     ask: 'What is the largest part of the light that is ever on the right, x ≥ 0?', label: 'largest part =', unit: '', ref: most, tol: 0.008, ph: '0.00',
-    hint: 'Keep the largest value of the part on the right during the 3200 steps. The index step of a waveguide changes if you multiply its profile by 2.35/2.4 or by 2.45/2.4.',
+    hint: 'Keep the largest value of the part on the right during the 3200 steps. The index contrast of a waveguide changes if you multiply its profile by 2.35/2.4 or by 2.45/2.4.',
     how: CODE.bpmDetuned,
     wrongs: [{ ref: () => detunedMax(DN, DN).most, tol: 0.008, text: 'Almost all the light goes over: your two waveguides are still equal. Multiply the left one by 2.35/2.4 and the right one by 2.45/2.4.' }],
     after: () => `${f(most(), 2)} in place of 0.99. Two waveguides that are not equal never exchange all their light. Two complex numbers with J next to the diagonal and ±Δ on it give at most <span class="nb">J²/(J² + Δ²)</span> <span class="nb">= 0.115²/(0.115² + 0.104²)</span> <span class="nb">= 0.55.</span> This is how the on-site difference was measured in the experiment.`,
     pic: (ok) => ({ kind: 'detuned', shown: ok }) },
-  { type: 'number', text: 'Now the chain. The odd waveguides 1, 3, 5, … get the index step <span class="nb">2.35 · 10<sup>−3</sup>,</span> the even ones <span class="nb">2.45 · 10<sup>−3</sup>.</span> This is +Δ on the odd and −Δ on the even waveguides, the on-site term of Exercise 3. Send the beam into waveguide 1 and go to z = 35 mm.',
+  { type: 'number', text: 'Now the chain. The odd waveguides 1, 3, 5, … get the index contrast <span class="nb">2.35 · 10<sup>−3</sup>,</span> the even ones <span class="nb">2.45 · 10<sup>−3</sup>.</span> This is +Δ on the odd and −Δ on the even waveguides, the on-site term of Exercise 3. Send the beam into waveguide 1 and go to z = 35 mm.',
     ask: 'Which part of the light is in waveguide 1 now (x < −73.5 μm)?', label: 'part =', unit: '', ref: withTerm, tol: 0.012, ph: '0.00',
     hint: 'In the sum over the 11 waveguides multiply every odd one by 2.35/2.4 and every even one by 2.45/2.4.',
     how: CODE.bpmOnsite,
     wrongs: [{ ref: stays, tol: 0.012, text: 'This is the chain without the on-site term: all your waveguides are equal.' },
-      { ref: () => sshLight({ dn: onsite(SSH.high, SSH.low) }).first, tol: 0.012, text: 'You gave the larger index step to the odd waveguides. The odd ones get 2.35 · 10⁻³, the even ones 2.45 · 10⁻³.' }],
+      { ref: () => sshLight({ dn: onsite(SSH.high, SSH.low) }).first, tol: 0.012, text: 'You gave the larger index contrast to the odd waveguides. The odd ones get 2.35 · 10⁻³, the even ones 2.45 · 10⁻³.' }],
     after: () => `${f(withTerm(), 2)}: more than half of the light is still in waveguide 1. The edge state is still there. It has light in the odd waveguides only, and these are all equal among themselves, so it keeps its place and its shape. Its eigenvalue moves with theirs, from the middle to +Δ. You found the same in Exercise 3 with the matrix.`,
     pic: (ok) => (ok ? { kind: 'map', start: 1, term: true } : { kind: 'chain', ends: true, term: true }) },
   { type: 'info', title: 'This part is done', end: true,
     html: `<p class="step-text">Eleven waveguides at alternating distances are an SSH chain: the light that enters at the end with the weak coupling stays there, in the edge state. No matrix was written anywhere.</p>
-      <p class="step-text">Task 10a: a coupling is set by the distance between two waveguides. Task 10b: an on-site term is set by the index step of a waveguide, and the edge state keeps its place when the two kinds of waveguides differ.</p>
+      <p class="step-text">Task 10a: a coupling is set by the distance between two waveguides. Task 10b: an on-site term is set by the index contrast of a waveguide, and the edge state keeps its place when the two kinds of waveguides differ.</p>
       <p class="step-text">A beam propagation of a real sample works in the same way, with two directions across the sample in place of one.</p>`,
     pic: pic({ kind: 'map', start: 1 }) },
 ];
@@ -114,7 +114,7 @@ function drawSshMap(ctx, w, h, c, st) {
   const rows = sshMap({ start: st.start, ...(st.term ? { dn: onsite() } : {}) }), top = 1;
   const { X, Y } = heat(ctx, c, w, h, rows.slice(0, rows.length - 1), (v) => rgbToCss(cmapSeq(Math.pow(Math.min(1, v / top), 0.6))), { xlim: [0.5, 11.5], ylim: [0, 40], xticks: [1, 3, 5, 7, 9, 11], yticks: [0, 10, 20, 30, 40], xlabel: 'waveguide', ylabel: 'z (mm)', pad: { t: 14 } });
   dash(ctx, X(0.5), Y(35), X(11.5), Y(35), c.hpsi, 1.6); tag(ctx, 'z = 35 mm', X(st.start === 1 ? 9.6 : 2.4), Y(35) - 11, { color: c.hpsi, px: 12.5, bg: c.surface });
-  return `The light in each of the 11 waveguides along z; the beam enters waveguide ${st.start} at the bottom. A strong colour means much light.${st.term ? ' The odd and the even waveguides have different index steps.' : ''}`;
+  return `The light in each of the 11 waveguides along z; the beam enters waveguide ${st.start} at the bottom. A strong colour means much light.${st.term ? ' The odd and the even waveguides have different index contrasts.' : ''}`;
 }
 
 // the light in each waveguide at z = 35 mm, start in waveguide 1
@@ -124,23 +124,23 @@ function drawBars(ctx, w, h, c) {
   return 'How much of the light each waveguide holds at z = 35 mm, after a start in waveguide 1. Blue: the odd waveguides.';
 }
 
-// the eigenvalue of the mode for the two index steps of the on-site term
+// the eigenvalue of the mode for the two index contrasts of the on-site term
 function drawSteps(ctx, w, h, c, st) {
-  const lo = E_LOW(), hi = E_HIGH(), mid = 1000 * modeE(), { X, Y } = axes(ctx, c, w, h, { xlim: [2.28, 2.52], ylim: [-3.22, -2.68], xticks: [2.3, 2.35, 2.4, 2.45, 2.5], yticks: [-3.2, -3.1, -3, -2.9, -2.8, -2.7], xlabel: 'index step Δn₀  (10⁻³)', ylabel: 'E₀ (mm⁻¹)', grid: [-3.2, -3.1, -3, -2.9, -2.8, -2.7], pad: { l: 58 } });
+  const lo = E_LOW(), hi = E_HIGH(), mid = 1000 * modeE(), { X, Y } = axes(ctx, c, w, h, { xlim: [2.28, 2.52], ylim: [-3.22, -2.68], xticks: [2.3, 2.35, 2.4, 2.45, 2.5], yticks: [-3.2, -3.1, -3, -2.9, -2.8, -2.7], xlabel: 'index contrast Δn₀  (10⁻³)', ylabel: 'E₀ (mm⁻¹)', grid: [-3.2, -3.1, -3, -2.9, -2.8, -2.7], pad: { l: 58 } });
   ctx.strokeStyle = c.psi; ctx.lineWidth = 2.6; ctx.beginPath(); [2.3, 2.35, 2.4, 2.45, 2.5].forEach((d, i) => { const x = X(d), y = Y(1000 * modeE(d / 1000)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
   dot(ctx, X(2.35), Y(lo), 6, c.hpsi); dot(ctx, X(2.45), Y(hi), 6, c.hpsi); dot(ctx, X(2.4), Y(mid), 4.5, c.fg);
   tag(ctx, f(lo, 4), X(2.35) + 9, Y(lo) - 10, { color: c.hpsi, px: 12.5, align: 'left' }); tag(ctx, f(hi, 4), X(2.45) + 9, Y(hi) - 10, { color: c.hpsi, px: 12.5, align: 'left' });
   if (st.delta) { const x = X(2.31); ctx.strokeStyle = c.fg; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, Y(lo)); ctx.lineTo(x, Y(hi)); ctx.moveTo(x - 5, Y(lo)); ctx.lineTo(x + 5, Y(lo)); ctx.moveTo(x - 5, Y(hi)); ctx.lineTo(x + 5, Y(hi)); ctx.stroke(); tag(ctx, `2Δ = ${f(lo - hi, 4)}`, x + 8, Y((lo + hi) / 2), { color: c.fg, px: 12.5, align: 'left', bg: c.surface }); }
-  return 'The eigenvalue E₀ of the mode of one waveguide against its index step. A larger index step is a deeper well: E₀ falls.';
+  return 'The eigenvalue E₀ of the mode of one waveguide against its index contrast. A larger index contrast is a deeper well: E₀ falls.';
 }
 
-// two waveguides with different index steps: the part of the light on the right along z
+// two waveguides with different index contrasts: the part of the light on the right along z
 function drawDetuned(ctx, w, h, c, st) {
   const { X, Y } = axes(ctx, c, w, h, { xlim: [0, 16], ylim: [0, 1.08], xticks: [0, 4, 8, 12, 16], yticks: [0, 0.5, 1], xlabel: 'z (mm)', ylabel: 'part of the light at x ≥ 0', grid: [0.5, 1] });
   const line = (v, color, width, dashed) => { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; if (dashed) ctx.setLineDash([6, 4]); ctx.beginPath(); for (let n = 0; n < v.length; n += 8) { const x = X((n * 5) / 1000), y = Y(v[n]); if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); };
   line(couplerRun(17.25, { zmax: LONG }).right, c['fg-2'], 1.8, true); tag(ctx, 'equal waveguides', X(9.2), Y(0.93), { color: c['fg-2'], px: 12.5, wt: 500, align: 'right' });
   if (st.shown) { const d = detunedMax(SSH.low, SSH.high); line(detunedCurve(SSH.low, SSH.high), c.psi, 2.8, false); dot(ctx, X(d.z / 1000), Y(d.most), 6, c.hpsi); tag(ctx, f(d.most, 2), X(d.z / 1000), Y(d.most) - 14, { color: c.hpsi, px: 12.5 }); }
-  return `The part of the light in the right waveguide along z. Dashed: two equal waveguides.${st.shown ? ' Blue: the index steps 2.35 · 10⁻³ (left) and 2.45 · 10⁻³ (right).' : ''}`;
+  return `The part of the light in the right waveguide along z. Dashed: two equal waveguides.${st.shown ? ' Blue: the index contrasts 2.35 · 10⁻³ (left) and 2.45 · 10⁻³ (right).' : ''}`;
 }
 
 function draw(panel, st, c) {

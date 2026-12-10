@@ -658,7 +658,7 @@ disp(abs(psi(N/2 + 1))^2)`,
   bpmGuide: {
     py: `# uses x, q, k0, n0, w0, diffract
 # from the part before
-dn0 = 2.4e-3          # index step
+dn0 = 2.4e-3          # index contrast
 a = 1.2               # um
 
 # the index profile of a waveguide at c
@@ -680,7 +680,7 @@ near = abs(x) < 10
 print(np.sum(abs(psi[near])**2)/total)`,
     m: `% file guide.m: index profile, waveguide at c
 function dn = guide(c, x)
-    dn0 = 2.4e-3;     % index step
+    dn0 = 2.4e-3;     % index contrast
     a = 1.2;          % um
     dn = dn0*exp(-(x - c).^2/a^2);
 end
@@ -870,7 +870,7 @@ disp(sum(light(last))/sum(light))`,
   bpmDetuned: {
     py: `# uses on_right from the part before
 s = 17.25
-# guide(c) has the index step 2.4e-3:
+# guide(c) has the contrast 2.4e-3:
 # 2.35e-3 on the left, 2.45e-3 on the right
 dn2 = guide(-s/2)*2.35/2.4
 dn2 = dn2 + guide(s/2)*2.45/2.4
@@ -884,7 +884,7 @@ for n in range(3200): # up to z = 16 mm
 print(most)`,
     m: `% uses on_right.m from the part before
 s = 17.25;
-% guide(c, x) has the index step 2.4e-3:
+% guide(c, x) has the contrast 2.4e-3:
 % 2.35e-3 on the left, 2.45e-3 on the right
 dn2 = guide(-s/2, x)*2.35/2.4;
 dn2 = dn2 + guide(s/2, x)*2.45/2.4;

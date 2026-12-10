@@ -54,7 +54,7 @@ const steps = [
     formula: LAW, ask: 'Calculate the measured coupling for s = 17.25 μm.', label: 'J =', unit: 'mm⁻¹', ref: law(S), tol: 0.0008, ph: '0.000',
     hint: '0.2348 · 17.25 = 4.050 and e<sup>−4.050</sup> = 0.01742.', how: 'J = 6.672 mm⁻¹ · 0.01742 = 0.116 mm⁻¹.',
     wrongs: [{ ref: Js, tol: 0.0004, text: 'This is the J of your program. The question asks for the measured one: put s = 17.25 into the formula.' }],
-    after: () => `Measured: ${f(law(S), 3)} mm⁻¹. Your program: ${f(Js(), 3)} mm⁻¹, 1 % less. The index step Δn<sub>0</sub> and the width a of the waveguides of this workbook were chosen for this agreement: a real waveguide has two directions across the sample, your program has one.`,
+    after: () => `Measured: ${f(law(S), 3)} mm⁻¹. Your program: ${f(Js(), 3)} mm⁻¹, 1 % less. The index contrast Δn<sub>0</sub> and the width a of the waveguides of this workbook were chosen for this agreement: a real waveguide has two directions across the sample, your program has one.`,
     pic: (ok) => ({ kind: 'law', points: [S], measured: ok }) },
   { type: 'number', text: 'Task 10a: how do you change a coupling in a beam propagation? There is no matrix in which you could write another number. You can only change the glass. Move the waveguides closer: <span class="nb">s = 15 μm.</span>',
     ask: 'Find again the z at which half of the light is on the right, and from it J.', label: 'J =', unit: 'mm⁻¹', ref: () => J(NEAR), tol: 0.0015, ph: '0.000',

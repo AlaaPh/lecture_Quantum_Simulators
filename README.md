@@ -127,9 +127,9 @@ Fifteen parts:
 15. **SSH chain of waveguides (task 10)** (eight questions) — eleven waveguides whose distances alternate between
    18 μm and 15 μm. Light sent into waveguide 1, the end with the weak coupling, stays there (0.60 after 35 mm; the
    state with E = 0 of the matrix predicts 0.57), with light in the odd waveguides only; light sent into
-   waveguide 11 leaves (0.03). Task 10b: an on-site term is another index step. Two waveguides with 2.35 and
-   2.45·10⁻³ exchange at most 55 % of their light, J²/(J² + Δ²) with Δ = 0.104 mm⁻¹; with these two index steps on
-   the odd and on the even waveguides of the chain the edge state keeps its place (0.52).
+   waveguide 11 leaves (0.03). Task 10b: an on-site term is another index contrast Δn₀. Two waveguides with 2.35
+   and 2.45·10⁻³ exchange at most 55 % of their light, J²/(J² + Δ²) with Δ = 0.104 mm⁻¹; with these two index
+   contrasts on the odd and on the even waveguides of the chain the edge state keeps its place (0.52).
 
 The three interactive pages of Exercises 1 to 3 stay as they are; the first card of the workbook links to them.
 
