@@ -178,14 +178,15 @@ below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, a
   the same within 0.007 mm for both orders and for dz = 2 μm. J = π/(4z) from it agrees with half the splitting of
   the two supermodes within 0.3 % (0.11494 against 0.11484 mm⁻¹).
 - SSH chain: 11 waveguides, distances 18, 15, 18, … μm from x₁ = −82.5 μm. Start in waveguide 1: 0.601 of the light
-  in waveguide 1 at 35 mm (0.594 to 0.605 between 30 and 40 mm); the 11 × 11 matrix with the two couplings of the
-  steps gives 0.611, and (weight of its E = 0 state in waveguide 1)² = 0.7547² = 0.570. Start in waveguide 11: 0.029.
-  Equal distances of 16.5 μm: 0.008.
+  in waveguide 1 at 35 mm (0.59 to 0.61 between 30 and 40 mm, but down to 0.40 near 20 mm: in a chain this short the
+  rest of the light comes back); the 11 × 11 matrix with the two couplings measured by the program gives 0.611, and
+  (weight of its E = 0 state in waveguide 1)² = 0.7547² = 0.570. Start in waveguide 11: 0.029. Equal distances of
+  16.5 μm: 0.008.
 - On-site term: E₀ = −2.8475 and −3.0546 mm⁻¹ for Δn₀ = 2.35 and 2.45·10⁻³, so Δ = 0.1036 mm⁻¹. Two such
   waveguides at 17.25 μm exchange at most 0.555 of the light (two numbers: J²/(J² + Δ²) = 0.552). Chain with the
-  smaller index contrast on the odd waveguides: 0.523 in waveguide 1 at 35 mm (it varies from 0.46 to 0.55 between 30 and
-  40 mm); with the two index contrasts exchanged 0.437. The phase of the light in waveguide 1 is too disturbed by the
-  rest of the light to read the shift +Δ of the edge state from it; the workbook does not ask for it.
+  smaller index contrast on the odd waveguides: 0.523 in waveguide 1 at 35 mm (it varies from 0.46 to 0.56 between
+  30 and 40 mm); with the two index contrasts exchanged 0.437. The phase of the light in waveguide 1 is too disturbed
+  by the rest of the light to read the shift +Δ of the edge state from it; the workbook does not ask for it.
 - Not in the workbook: a second transverse direction, losses, the curved waveguides of the pump, an absorbing edge.
 
 ## Where the app differs
