@@ -44,7 +44,7 @@ done < "$dir/programs.txt"
 python3 - "$dir" "$have_octave" <<'PY'
 import json, re, sys
 d, have = sys.argv[1], sys.argv[2] == '1'
-R = json.load(open('tools/workbook_numbers.json')); X = R['exercises']; B = R['bpm']
+R = json.load(open('tools/workbook_numbers.json')); X = R['exercises']; B = R['bpm']; B2 = R['bpm2']
 # what each program prints, in the order of its questions
 WANT = {
     'chain': [X['chain20_lowest'], X['chain20_top_abs'][3], X['chain20_I10_z1']],
@@ -59,6 +59,8 @@ WANT = {
     # Exercise 5: a program that looks at whole steps finds the first step with half of the light on the right
     'bpm': [B['peak_500'], B['held_2000'], B['phase_2000_2500'], B['right_5000_s1725'], B['half_step']['17.25'] / 1000, B['J_from_half_step_per_mm']['15'], B['J_from_half_step_per_mm']['18'],
             B['ssh_first_35mm'], B['ssh_last_35mm_start11'], B['detuned_max'], B['ssh_onsite_first_35mm']],
+    # two directions across the sample: the points of a round waveguide, the beam in glass, one waveguide, the coupler
+    'bpm2': [B2['points'], B2['peak_200'], B2['inside_2000'], B2['right_3000'], B2['half_step'] / 1000],
 }
 def numbers(text):                      # every number on the lines that hold nothing but numbers
     out = []

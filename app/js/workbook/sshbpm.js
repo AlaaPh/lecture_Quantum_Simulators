@@ -79,7 +79,7 @@ const steps = [
   { type: 'info', title: 'This part is done', end: true,
     html: `<p class="step-text">Eleven waveguides at alternating distances are an SSH chain: the light that enters at the end with the weak coupling stays there, in the edge state. No matrix was written anywhere.</p>
       <p class="step-text">Task 10a: a coupling is set by the distance between two waveguides. Task 10b: an on-site term is set by the index contrast of a waveguide, and the edge state keeps its place when the two kinds of waveguides differ.</p>
-      <p class="step-text">A beam propagation of a real sample works in the same way, with two directions across the sample in place of one.</p>`,
+      <p class="step-text">A beam propagation of a real sample works in the same way, with two directions across the sample in place of one. The next part does this for two waveguides.</p>`,
     pic: pic({ kind: 'map', start: 1 }) },
 ];
 

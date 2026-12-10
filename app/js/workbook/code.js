@@ -933,6 +933,181 @@ end
 light = abs(psi).^2;
 disp(sum(light(first))/sum(light))`,
   },
+  // ---------- Exercise 5: two directions across the sample, round waveguides ----------
+  // A program of its own: it uses nothing from the blocks before, and its functions have other names.
+  roundGrid: {
+    py: `import numpy as np
+
+N = 64
+dx = 1.0              # um, in x and in y
+x = (np.arange(N) - N//2)*dx
+# X, Y: the x and the y of every point
+X, Y = np.meshgrid(x, x)
+
+dn0 = 2.0e-3          # index contrast
+r = 3.0               # radius in um
+
+# index grid: a round waveguide at cx, cy
+def disc(cx, cy):
+    d2 = (X - cx)**2 + (Y - cy)**2
+    return dn0*(d2 <= r**2)
+
+dn = disc(0.0, 0.0)
+print(np.sum(dn > 0)) # the points inside`,
+    m: `% file disc.m: index grid of a round waveguide
+function dn = disc(cx, cy, X, Y)
+    dn0 = 2.0e-3;     % index contrast
+    r = 3;            % radius in um
+    d2 = (X - cx).^2 + (Y - cy).^2;
+    dn = dn0*(d2 <= r^2);
+end
+
+% then, in your script:
+N = 64;
+dx = 1;               % um, in x and in y
+x = (-N/2 : N/2 - 1)*dx;
+% X, Y: the x and the y of every point
+[X, Y] = meshgrid(x, x);
+
+dn = disc(0, 0, X, Y);
+disp(sum(dn(:) > 0))  % the points inside`,
+  },
+  roundGlass: {
+    py: `# uses N, dx, X, Y from question 2
+lam = 1.03            # wavelength in um
+n0 = 1.5              # index of the glass
+k0 = 2*np.pi*n0/lam
+
+# the wavenumbers, as matrices like X, Y
+q = 2*np.pi*np.fft.fftfreq(N, dx)
+QX, QY = np.meshgrid(q, q)
+Q2 = QX**2 + QY**2
+
+# one step dz in glass, in x and y
+def diffract2(psi, dz):
+    phi = np.fft.fft2(psi)
+    phi = phi*np.exp(-1j*Q2*dz/(2*k0))
+    return np.fft.ifft2(phi)
+
+w0 = 5.0
+psi = np.exp(-(X**2 + Y**2)/w0**2)
+for n in range(40):   # up to z = 200 um
+    psi = diffract2(psi, 5.0)
+
+# x = 0, y = 0 is the index [N//2, N//2]
+print(abs(psi[N//2, N//2])**2)`,
+    m: `% file diffract2.m: one step dz in glass
+function psi = diffract2(psi, dz, Q2, k0)
+    phi = fft2(psi);
+    phi = phi.*exp(-1i*Q2*dz/(2*k0));
+    psi = ifft2(phi);
+end
+
+% then, in your script:
+% uses N, dx, X, Y from question 2
+lam = 1.03;           % wavelength in um
+n0 = 1.5;             % index of the glass
+k0 = 2*pi*n0/lam;
+
+% the wavenumbers, as matrices like X, Y
+m = [0 : N/2 - 1, -N/2 : -1];
+q = 2*pi*m/(N*dx);
+[QX, QY] = meshgrid(q, q);
+Q2 = QX.^2 + QY.^2;
+
+w0 = 5;
+psi = exp(-(X.^2 + Y.^2)/w0^2);
+for n = 1:40          % up to z = 200 um
+    psi = diffract2(psi, 5, Q2, k0);
+end
+% x = 0, y = 0 is the index N/2 + 1, twice
+disp(abs(psi(N/2 + 1, N/2 + 1))^2)`,
+  },
+  roundGuide: {
+    py: `# uses dn, diffract2 from before
+# one step: index, then diffraction
+def bpmstep2(psi, dn, dz):
+    psi = psi*np.exp(1j*k0*dn/n0*dz)
+    return diffract2(psi, dz)
+
+psi = np.exp(-(X**2 + Y**2)/w0**2)
+for n in range(400):  # up to z = 2 mm
+    psi = bpmstep2(psi, dn, 5.0)
+
+light = abs(psi)**2
+inside = dn > 0       # the 29 points
+print(np.sum(light[inside])/np.sum(light))`,
+    m: `% file bpmstep2.m: index, then diffraction
+function psi = bpmstep2(psi, dn, dz, ...
+                        Q2, k0, n0)
+    psi = psi.*exp(1i*k0*dn/n0*dz);
+    psi = diffract2(psi, dz, Q2, k0);
+end
+
+% then, in your script:
+% uses dn, diffract2.m from before
+psi = exp(-(X.^2 + Y.^2)/w0^2);
+for n = 1:400         % up to z = 2 mm
+    psi = bpmstep2(psi, dn, 5, Q2, k0, n0);
+end
+light = abs(psi).^2;
+inside = dn > 0;      % the 29 points
+disp(sum(light(inside))/sum(light(:)))`,
+  },
+  roundCoupler: {
+    py: `# uses disc, bpmstep2 from before
+s = 16.0              # distance in um
+dn = disc(-s/2, 0.0) + disc(s/2, 0.0)
+
+# the part of the light at x >= 0
+def on_right2(psi):
+    light = abs(psi)**2
+    return np.sum(light[X >= 0])/np.sum(light)
+
+# the beam starts in the left waveguide
+psi = np.exp(-((X + s/2)**2 + Y**2)/w0**2)
+for n in range(600):  # up to z = 3 mm
+    psi = bpmstep2(psi, dn, 5.0)
+
+print(on_right2(psi))`,
+    m: `% file on_right2.m: the light at x >= 0
+function p = on_right2(psi, X)
+    light = abs(psi).^2;
+    p = sum(light(X >= 0))/sum(light(:));
+end
+
+% then, in your script:
+% uses disc.m, bpmstep2.m from before
+s = 16;               % distance in um
+dn = disc(-s/2, 0, X, Y);
+dn = dn + disc(s/2, 0, X, Y);
+% the beam starts in the left waveguide
+psi = exp(-((X + s/2).^2 + Y.^2)/w0^2);
+for n = 1:600         % up to z = 3 mm
+    psi = bpmstep2(psi, dn, 5, Q2, k0, n0);
+end
+disp(on_right2(psi, X))`,
+  },
+  roundHalf: {
+    py: `# uses s, dn, on_right2 from question 6
+psi = np.exp(-((X + s/2)**2 + Y**2)/w0**2)
+z = 0.0               # in um
+while on_right2(psi) < 0.5:
+    psi = bpmstep2(psi, dn, 5.0)
+    z = z + 5.0
+
+# the first step with half of the light
+print(z/1000)         # in mm`,
+    m: `% uses s, dn, on_right2.m from question 6
+psi = exp(-((X + s/2).^2 + Y.^2)/w0^2);
+z = 0;                % in um
+while on_right2(psi, X) < 0.5
+    psi = bpmstep2(psi, dn, 5, Q2, k0, n0);
+    z = z + 5;
+end
+% the first step with half of the light
+disp(z/1000)          % in mm`,
+  },
 };
 
 // One program is the blocks of one part, in the order of its questions. numbers: what the program prints, as keys of
@@ -947,4 +1122,5 @@ export const PROGRAMS = [
   { id: 'onsite', blocks: ['onsiteE', 'onsiteZak', 'onsiteZak2'] },
   { id: 'aah', blocks: ['couplings', 'matrix', 'overlap', 'zak', 'zak2', 'plaquette', 'sum', 'band2'] },
   { id: 'bpm', blocks: ['bpmGlass', 'bpmGuide', 'bpmPhase', 'bpmCoupler', 'bpmHalf', 'bpmLaw', 'bpmChain', 'bpmOtherEnd', 'bpmDetuned', 'bpmOnsite'] },
+  { id: 'bpm2', blocks: ['roundGrid', 'roundGlass', 'roundGuide', 'roundCoupler', 'roundHalf'] },
 ];

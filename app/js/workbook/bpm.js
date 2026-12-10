@@ -22,7 +22,8 @@ const cache = new Map();
 const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
 
 // ---------- the fast Fourier transform (N a power of two), in place ----------
-function plan(N) {
+// the order of the numbers and the powers of e^{2πi/N} for N points (also used by bpm2.js)
+export function plan(N) {
   return once(`plan:${N}`, () => {
     const bits = Math.round(Math.log2(N)), rev = new Uint32Array(N), cos = new Float64Array(N / 2), sin = new Float64Array(N / 2);
     for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }

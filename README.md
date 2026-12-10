@@ -10,7 +10,7 @@ intuition behind them.
 |---|---|
 | `source/` | Source documents. `Coding_sessions_v1_annotated.pdf` is the task sheet with the reviewer's notes, `LectureNotes.md` the conventions of lectures VL1–VL8 that the exercises follow. |
 | `app/` | **Quantum Simulators Lab**, a static web app (no build step). Open `app/index.html` through any static server. |
-| `tools/` | Helper scripts (`make_artifact.py` builds the preview version of the app) and the tests of the workbook: `workbook_numbers.json` holds its reference numbers (`workbook_reference.py` computes those of Exercises 1 to 3, `bpm_reference.py` those of Exercise 5), `test_workbook.mjs` compares the page with them and tests every question, `check_workbook.cjs` drives the page in a browser, `test_code_hints.sh` runs the code shown as worked answers. |
+| `tools/` | Helper scripts (`make_artifact.py` builds the preview version of the app) and the tests of the workbook: `workbook_numbers.json` holds its reference numbers (`workbook_reference.py` computes those of Exercises 1 to 3, `bpm_reference.py` and `bpm2_reference.py` those of Exercise 5), `test_workbook.mjs` compares the page with them and tests every question, `check_workbook.cjs` drives the page in a browser, `test_code_hints.sh` runs the code shown as worked answers. |
 
 ## The app
 
@@ -68,7 +68,7 @@ the same picture with more guides.
 the screen at a time, with one picture. Every answer is checked at once; a wrong answer gets a hint, and after two
 wrong tries the worked answer can be shown. A right number with too few decimals is told as such and is no wrong try;
 the usual mistakes (a wrong index, a missing complex conjugate, a loop that is not closed, …) get their own hint. The first card lists the parts, grouped by exercise, with what is done.
-Fifteen parts:
+Sixteen parts:
 
 *Exercise 1*
 1. **Three waveguides** (nine questions, by hand) — the state as three complex numbers, |ψ|² and phase, the matrix
@@ -130,6 +130,14 @@ Fifteen parts:
    waveguide 11 leaves (0.03). Task 10b: an on-site term is another index contrast Δn₀. Two waveguides with 2.35
    and 2.45·10⁻³ exchange at most 55 % of their light, J²/(J² + Δ²) with Δ = 0.104 mm⁻¹; with these two index
    contrasts on the odd and on the even waveguides of the chain the edge state keeps its place (0.52).
+16. **A coupler of round waveguides** (nine questions) — beam propagation with two directions x and y across the
+   sample. The student builds the index grid Δn(x, y) as a matrix: 64 × 64 points with dx = 1 μm, and a round
+   waveguide of the radius 3 μm is Δn₀ = 2·10⁻³ at the 29 grid points with x² + y² ≤ r². One step is the index
+   step at every point, then fft2, a phase and ifft2 (checked in glass: |ψ(0, 0)|² = 0.246 after 200 μm, as the
+   formula says). One waveguide holds half of the light inside its circle; the picture shows the field |ψ(x, y)|²,
+   which reaches far into the glass. Then the coupler, two round waveguides 16 μm apart: the fields at several
+   distances, 21 % of the light on the other side after 3 mm, half of it after 5.17 mm, J = 0.152 mm⁻¹ (measured:
+   0.156 mm⁻¹). The last card gives the rule for other grids: dz < 2k₀·dx²/π.
 
 The three interactive pages of Exercises 1 to 3 stay as they are; the first card of the workbook links to them.
 
@@ -154,6 +162,18 @@ glass (1.5) and the profile of a waveguide are choices of the workbook: with Δn
 in one transverse direction gives the coupling measured in the experiment within 1.2 % between 15 and 19 μm. The
 other order of the two parts of a step, or a step of 2 μm, change the asked numbers by less than a third of their
 tolerance; a step of 20 μm does not (the half distance is then wrong by 13 %, and the page says so).
+
+The part with two directions across the sample has the model `app/js/workbook/bpm2.js`: the same equation with
+∂²ψ/∂x² + ∂²ψ/∂y², the same wavelength, glass and beam, on a grid of 64 × 64 points with dx = dy = 1 μm, x and y
+from −32 to 31 μm. A waveguide is a disc with a step in the index: Δn₀ = 2.0·10⁻³ at the grid points inside the
+radius 3 μm (rim included), 0 elsewhere. The paper states neither the size nor the index contrast of its
+waveguides; these two round numbers are a choice of the workbook, with which the coupling comes out 2.5 % below
+the measured one at 16 μm and 3.4 % below it at 18 μm. The step of 5 μm is just short enough for this grid: the
+phase (q_x² + q_y²)·dz/(2k₀) of the diffraction step must stay below 2π for q_x = q_y = π/dx, so dz < 2k₀·dx²/π =
+5.8 μm. Below this limit the asked numbers do not depend on the step; above it they are wrong by amounts that jump
+from one step to the next (6 % for 10 μm, and the page says so). A run of the coupler to 12 mm is 2400 steps of a
+64 × 64 Fourier transform, about a second in the browser, so the page makes it in pieces, and what the usual
+mistakes give is stated in the model (`KNOWN2`) and checked by the tests, not run in the browser.
 
 **Hamiltonian builder** (`app/builder.html`): a free instrument instead of a guided exercise. A tight-binding
 Hamiltonian is built by plugging couplings into a matrix, and its spectrum is shown at once.
@@ -249,7 +269,9 @@ The workbook has its own tests. `tools/workbook_numbers.json` holds its referenc
 by the page: the numbers of the five-waveguide lattice were computed with numpy in two independent ways, the numbers
 of Exercises 1 to 3 (key `exercises`) by `tools/workbook_reference.py`, those of Exercise 5 (key `bpm`) by
 `tools/bpm_reference.py`, which steps with numpy.fft and takes the eigenvalues from the matrix of the wave equation on
-the grid, where the page has its own Fourier transform and integrates the equation outward.
+the grid, where the page has its own Fourier transform and integrates the equation outward. The numbers of the round
+waveguides (key `bpm2`) come from `tools/bpm2_reference.py`: numpy.fft.fft2 for the steps, and the eigenvalues of
+the 4096 × 4096 matrix of the equation on the grid for the mode and for the coupling of the two supermodes.
 
 ```bash
 node tools/test_workbook.mjs       # the model against the stored numbers, every question, the reader of typed numbers
@@ -257,4 +279,5 @@ node tools/check_workbook.cjs      # the page in headless Chromium (needs Playwr
 bash tools/test_code_hints.sh      # the code of "Show me how" as a student would run it: Python, and MATLAB lines in Octave
 python3 tools/workbook_reference.py   # writes the numbers of Exercises 1 to 3 again (numpy)
 python3 tools/bpm_reference.py        # writes the numbers of Exercise 5 again (numpy)
+python3 tools/bpm2_reference.py       # the same for the round waveguides (numpy, about half a minute)
 ```
