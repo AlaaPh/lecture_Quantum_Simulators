@@ -142,8 +142,9 @@ export function guide2Run(zmax = 2000, opt = {}) {
 }
 export const inside2At = (z = 2000, opt = {}) => { const r = guide2Run(Math.max(z, 2000), opt); return r.inside[Math.round(z / r.dz)]; };
 // The mode of this waveguide on this grid, from the 4096 × 4096 matrix of the equation (tools/bpm2_reference.py):
-// its eigenvalue E (1/μm), κ = √(2k₀|E|) (1/μm), and the part of its light on the 29 grid points of the waveguide.
-export const MODE2 = { E: -2.44961e-3, kappa: 0.21173, inside: 0.4977 };
+// its eigenvalue E (1/μm), κ = √(2k₀|E|) (1/μm), the part of its light on the 29 grid points of the waveguide, and
+// ψ at the distance 16 μm from the centre, divided by ψ at the centre.
+export const MODE2 = { E: -2.44961e-3, kappa: 0.21173, inside: 0.4977, at16: 0.0194 };
 
 // ---------- two waveguides: the coupler ----------
 // The beam starts in the left one of two round waveguides at (−s/2, 0) and (+s/2, 0). The run goes on when a
@@ -192,24 +193,35 @@ export function full2Distance(s = S2) { const r = coupler2(s).upTo(LONG2); let b
 // run in the browser. tools/test_workbook.mjs checks every one of them against this model and against the numbers
 // of tools/bpm2_reference.py.
 export const KNOWN2 = {
+  // the number of grid points with Δn > 0
+  pointsFineGrid: 113,           // dx = 0.5 μm, as in the parts with one direction
+  pointsMatrixProduct: 2016,     // MATLAB without the points: X^2 + Y^2 is a sum of two matrix products
   // |ψ(0, 0)|² in glass after 200 μm
   oneDirection: 0.4964,          // q_x² only, or a Fourier transform in one direction only; also |ψ| in place of |ψ|²
   peakWithoutN0: 0.1269,         // k₀ = 2π/λ
   peakWithout2pi: 0.9980,        // q without the factor 2π
   peakWithout2: 0.0756,          // q²·dz/k₀ in place of q²·dz/(2k₀); also the value after 400 μm
-  peakWide: 0.5668,              // the beam e^{−(x² + y²)/(2w₀²)}
+  peakWide: 0.5668,              // the beam e^{−(x² + y²)/(2w₀²)}; also the value after 100 μm
+  peakRisingQ: 0.6984,           // the wavenumbers in rising order, not in the order of the Fourier transform
   peak500: 0.0497,               // 100 steps, as in the part with one direction
   // the part of the light on the points of one waveguide after 2 mm
   insideWrongSign: 0.0014, insideNoIndex: 0.0, insideWithoutN0: 0.6336,
   insideStrict: 0.4373,          // "<" in place of "≤": 25 points
   insideSquare: 0.6836,          // a square of 7 × 7 points
   within10: 0.9376,              // no mistake of the program: the light within 10 μm of the centre, as the part "A waveguide" asked
+  strip10: 0.9584,               // the same with |x| < 10 μm, the line of the program with one direction
+  insideDeeper: 0.5418,          // Δn₀ = 2.4·10⁻³, the index contrast of the parts with one direction
+  insideTenTimes: 0.7956,        // Δn₀ = 2·10⁻² (2*10e-3 in a program)
+  insideNotRestarted: 0.2837,    // ψ not started again: the beam after the 200 μm of glass goes into the waveguide
   // the part of the light at x ≥ 0 after 3 mm
   rightOnlyLeft: 0.0364, rightOnlyRight: 0.5071, rightBeamAt0: 0.5116, rightBeamRight: 0.7925,
-  rightTwiceAsFar: 0.0369,       // the waveguides at ±16 μm
+  rightTwiceAsFar: 0.0369,       // the waveguides at ±16 μm, the beam in the left one
+  rightBeamBetween: 0.4300,      // the waveguides at ±16 μm, the beam at −8 μm
   rightStrict: 0.2723,           // waveguides of 25 points
   // the distance (μm) of half of the light on the right with steps of 10 μm
   halfDz10: 4839.1,
+  halfStrictRight: 5217.4,       // the same with x > 0 in place of x ≥ 0 (steps of 5 μm)
+  halfSteps: 1034,               // the number of the first step with half of the light on the right
   // no mistake either: the distance (μm) at which most light is on the right
   full: 9905,
 };

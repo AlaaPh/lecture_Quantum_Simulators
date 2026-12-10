@@ -15,6 +15,7 @@ const peak = () => peak2After(200), held = () => inside2At(2000), at3 = () => ri
 const zHalf = () => half2Distance() / 1000, Jr = () => J2();              // z in mm, J in 1/mm
 const EQUATION = '<span class="nb">i ∂ψ/∂z =</span> <span class="nb">−(1/2k<sub>0</sub>) ·</span> <span class="nb">(∂²ψ/∂x² + ∂²ψ/∂y²)</span> <span class="nb">− (k<sub>0</sub>/n<sub>0</sub>) · Δn(x, y) · ψ</span>';
 const DZ_LIMIT = (2 * K0 * GRID2.dx ** 2) / Math.PI;                       // the longest step that this grid allows, in μm
+const STRETCH = 'So that weak light can be seen, the colour follows |ψ| and not |ψ|²: your own picture of |ψ|² looks narrower.';
 const NO_RIM = 'compare with ≤ r², not with < r². The four points (±3 μm, 0) and (0, ±3 μm) lie exactly on the circle and belong to the waveguide.';
 
 const steps = [
@@ -34,13 +35,15 @@ const steps = [
     pic: (ok) => ({ kind: 'grid', row: 2, rowDone: ok }) },
   { type: 'number', text: 'Build this index grid in your program, in Python or MATLAB. Make two matrices X and Y that hold the x and the y of every grid point (<code>meshgrid</code>). Then Δn is a matrix too: Δn<sub>0</sub> where <span class="nb">X² + Y² ≤ r²,</span> and 0 at all other points.',
     ask: 'How many grid points have Δn > 0?', label: 'points =', unit: '', ref: points, tol: 0.01,
-    hint: 'The comparison X² + Y² ≤ r² gives a matrix of true and false. Multiply it by Δn₀. Then count the entries that are larger than 0.',
+    hint: 'The comparison X² + Y² ≤ r² gives a matrix of true and false. Multiply it by Δn₀. Then count the entries that are larger than 0. In MATLAB write <code>X.^2 + Y.^2</code>, with the points.',
     how: CODE.roundGrid,
     wrongs: [{ ref: () => count(discs(grid2(), [[0, 0]], { strict: true })), tol: 0.01, text: `Your circle has lost its rim: ${NO_RIM}` },
       { ref: () => count(discs(grid2(), [[0, 0]], { square: true })), tol: 0.01, text: 'Your waveguide is a square of 7 × 7 points. Compare the distance from the centre with r: X² + Y² ≤ r², not |X| ≤ r and |Y| ≤ r.' },
       { ref: () => count(discs(grid2(), [[0, 0]], { r: R / 2 })), tol: 0.01, text: '3 μm is the radius of the waveguide, not its diameter.' },
       { ref: Math.PI * R * R, tol: 0.3, text: 'This is the area π · r² = 28.3 μm² of the circle. Count the entries of your matrix Δn that are larger than 0.' },
       { ref: 32, tol: 0.01, text: 'Your grid points lie between the whole micrometres, so x = 0 is not one of them. x runs from −32 μm to 31 μm in steps of 1 μm: 64 values, and the one with the index N/2 is 0 (counted from 0; in MATLAB it is number N/2 + 1).' },
+      { ref: KNOWN2.pointsFineGrid, tol: 0.01, text: 'Your grid has dx = 0.5 μm, as in the parts before. In this part dx = dy = 1 μm.' },
+      { ref: KNOWN2.pointsMatrixProduct, tol: 0.01, text: 'In MATLAB X^2 is the matrix product X · X. Write X.^2 + Y.^2, with the points: then each entry is squared by itself.' },
       { ref: () => 2 * points(), tol: 0.01, text: 'These are two waveguides. For now there is one, at x = 0, y = 0.' },
       { ref: GRID2.N * GRID2.N, tol: 0.01, text: 'This is the number of all grid points, 64 · 64. Count only those with Δn > 0.' }],
     after: () => `${points()} points, one for each μm²: your waveguide covers ${points()} μm², and the circle has the area <span class="nb">π · r² = 28.3 μm².</span> The index grid is a matrix of <span class="nb">64 · 64 = 4096</span> numbers, and ${points()} of them are not zero. Look at it: <code>plt.imshow(dn)</code> with matplotlib, <code>imagesc(dn)</code> in MATLAB.`,
@@ -50,7 +53,8 @@ const steps = [
       <p class="step-text"><b>1.</b> the index step: multiply ψ at each grid point by <span class="nb">e<sup>+i · (k₀/n₀) · Δn(x, y) · dz</sup>;</span></p>
       <p class="step-text"><b>2.</b> the diffraction step: the Fourier transform in both directions (<code>fft2</code>), times <span class="nb">e<sup>−i · (q<sub>x</sub>² + q<sub>y</sub>²) · dz/(2k₀)</sup>,</span> and the transform back (<code>ifft2</code>).</p>
       <p class="step-text">q<sub>x</sub> and q<sub>y</sub> are matrices like X and Y. Build them with <code>meshgrid</code> from the wavenumbers <span class="nb">q = 2π · m/(N · dx)</span> in the order of the Fourier transform: <span class="nb">m = 0, 1, …, N/2 − 1,</span> <span class="nb">−N/2, …, −1.</span></p>
-      <p class="step-text">The light and the glass are those of the experiment: <span class="nb">λ = 1.03 μm</span> and <span class="nb">n<sub>0</sub> = 1.5,</span> so <span class="nb">k<sub>0</sub> = 2π · n<sub>0</sub>/λ = 9.15 μm<sup>−1</sup>.</span> The step is <span class="nb">dz = 5 μm.</span></p>`,
+      <p class="step-text">The light and the glass are those of the experiment: <span class="nb">λ = 1.03 μm</span> and <span class="nb">n<sub>0</sub> = 1.5,</span> so <span class="nb">k<sub>0</sub> = 2π · n<sub>0</sub>/λ = 9.15 μm<sup>−1</sup>.</span> The step is <span class="nb">dz = 5 μm.</span></p>
+      <p class="step-text">In MATLAB every product and every power of these matrices needs a point: <code>.*</code> and <code>.^</code>. Without the point MATLAB takes the matrix product. It gives no error, because the matrices are square, but the numbers are wrong.</p>`,
     pic: pic({ kind: 'grid', all: true }) },
   { type: 'number', text: 'First check the diffraction step alone, in glass without a waveguide: Δn = 0. Start the beam <span class="nb">ψ(x, y) = e<sup>−(x² + y²)/w₀²</sup></span> with <span class="nb">w<sub>0</sub> = 5 μm</span> and make 40 steps of 5 μm, up to <span class="nb">z = 200 μm.</span>',
     ask: 'What is |ψ|² at x = 0, y = 0 after these 200 μm? At the start it is 1.', label: '|ψ(0, 0)|² =', unit: '', ref: peak, tol: 0.002, ph: '0.000',
@@ -61,35 +65,41 @@ const steps = [
       { ref: KNOWN2.peakWithoutN0, tol: 0.002, text: 'Your k₀ is 2π/λ = 6.10 μm⁻¹. In the glass it is 2π · n₀/λ = 9.15 μm⁻¹.' },
       { ref: KNOWN2.peakWithout2pi, tol: 0.0014, text: 'The beam has hardly spread: your wavenumbers are too small. q = 2π · m/(N · dx): is the factor 2π there?' },
       { ref: KNOWN2.peakWithout2, tol: 0.002, text: 'The factor 2 is missing in the phase: (q<sub>x</sub>² + q<sub>y</sub>²) · dz/(2k₀). (The same number also comes out after 400 μm in place of 200 μm.)' },
-      { ref: KNOWN2.peakWide, tol: 0.002, text: 'Your beam is wider at the start. It is e<sup>−(x² + y²)/w₀²</sup>, without a 2 in the exponent.' },
+      { ref: KNOWN2.peakWide, tol: 0.002, text: 'Your beam is wider at the start. It is e<sup>−(x² + y²)/w₀²</sup>, without a 2 in the exponent. (The same number also comes out after 100 μm in place of 200 μm.)' },
+      { ref: KNOWN2.peakRisingQ, tol: 0.002, text: 'Your wavenumbers are in rising order, from m = −N/2 to N/2 − 1. The Fourier transform has another order: m = 0, 1, …, N/2 − 1, −N/2, …, −1. In Python np.fft.fftfreq gives it.' },
       { ref: KNOWN2.peak500, tol: 0.002, text: 'This is the value after 100 steps, 500 μm. The question asks for 40 steps, 200 μm.' }],
     after: () => `${f(peak(), 3)}, and the formula for this beam says <span class="nb">1/(1 + (z/z<sub>R</sub>)²) = ${f(peak2Formula(200), 3)}</span> with the Rayleigh length <span class="nb">z<sub>R</sub> = k<sub>0</sub> · w<sub>0</sub>²/2 = 114 μm.</span> With one direction across the sample this formula had a square root. Now the light spreads to all sides and gets weak faster. Go no further in glass: the grid is 64 μm wide, and after 500 μm the light has reached its edges.`,
     pic: (ok) => ({ kind: 'glass', value: ok }) },
-  { type: 'number', text: 'Now with the index grid of question 2: one round waveguide at the centre. Send the same beam into it and make 400 steps of 5 μm, up to <span class="nb">z = 2 mm.</span>',
+  { type: 'number', text: 'Now with the index grid of question 2: one round waveguide at the centre. Start again with the beam of question 3, <span class="nb">ψ(x, y) = e<sup>−(x² + y²)/w₀²</sup>,</span> and make 400 steps of 5 μm, up to <span class="nb">z = 2 mm.</span>',
     ask: 'Which part of the light is inside the waveguide? Add |ψ|² over the 29 points with Δn > 0 and divide by the sum over all points.', label: 'part =', unit: '', ref: held, tol: 0.008, ph: '0.00',
     hint: 'One step: ψ times e<sup>+i · (k₀/n₀) · Δn · dz</sup> at every point, then the diffraction step of question 3. The 29 points are those where your matrix Δn is larger than 0.',
     how: CODE.roundGuide,
-    wrongs: [{ ref: 0, tol: 0.02, text: 'Almost no light is on the waveguide. Either the index step is missing in your loop, or it has the wrong sign and pushes the light out: it is e<sup>+i · (k₀/n₀) · Δn · dz</sup>, with a plus.' },
+    wrongs: [{ ref: 0, tol: 0.02, text: 'Almost no light is on the waveguide. Either the index step is missing in your loop, or it has the wrong sign and pushes the light out: it is e<sup>+i · (k₀/n₀) · Δn · dz</sup>, with a plus. Or your Δn is 1 inside the circle: multiply the matrix of true and false by Δn₀ = 2 · 10⁻³.' },
+      { ref: KNOWN2.insideDeeper, tol: 0.006, text: 'Your waveguide is too deep. Is Δn₀ still 2.4 · 10⁻³ from the parts before? The round waveguide has Δn₀ = 2 · 10⁻³.' },
+      { ref: KNOWN2.insideTenTimes, tol: 0.006, text: 'Your Δn₀ is ten times too large. In a program 2 · 10⁻³ is 2e-3; 2*10e-3 is 0.02.' },
+      { ref: KNOWN2.insideNotRestarted, tol: 0.006, text: 'Your beam had already spread: ψ still holds the result of question 3. Start again with ψ(x, y) = e<sup>−(x² + y²)/w₀²</sup>.' },
       { ref: KNOWN2.insideWithoutN0, tol: 0.006, text: 'Your waveguide is too deep: the factor of the index step is k₀/n₀ = 2π/λ, not k₀.' },
       { ref: KNOWN2.insideStrict, tol: 0.006, text: `Your waveguide has 25 points, not 29: ${NO_RIM}` },
       { ref: KNOWN2.insideSquare, tol: 0.006, text: 'Your waveguide is a square of 7 × 7 points. Compare the distance from the centre with r: X² + Y² ≤ r².' },
-      { ref: KNOWN2.within10, tol: 0.008, text: 'This is the light within 10 μm of the centre. The question asks for the 29 grid points of the waveguide itself, those with Δn > 0.' }],
-    after: () => `${f(held(), 2)}: only half of the light travels inside the waveguide. The other half travels in the glass around it, and it is not on its way out. The light that a waveguide holds is wider than the waveguide.`,
+      { ref: KNOWN2.within10, tol: 0.008, text: 'This is the light within 10 μm of the centre. The question asks for the 29 grid points of the waveguide itself, those with Δn > 0.' },
+      { ref: KNOWN2.strip10, tol: 0.006, text: 'This is the light at |x| &lt; 10 μm, a strip of the grid. The question asks for the 29 grid points of the waveguide itself, those with Δn > 0.' }],
+    after: () => `${f(held(), 2)}: only half of the light travels inside the waveguide. The light that a waveguide holds is wider than the waveguide: half of it travels in the glass around the circle, and this half is not on its way out. The number is not steady, though. 5 % of the light of your beam are not held by the waveguide, and on this small grid they cannot get away: they leave on one side, come back in on the other and cross the waveguide again. Between <span class="nb">z = 1 mm</span> and 5 mm the part moves between 0.43 and 0.53.`,
     pic: (ok) => (ok ? { kind: 'cross' } : { kind: 'grid', all: true, beam: true }) },
-  { type: 'choice', text: 'The picture shows the field that your program calculated: |ψ(x, y)|² at <span class="nb">z = 2 mm.</span> The circle is the waveguide. Your program shows it with <code>plt.imshow(abs(psi)**2)</code> (matplotlib) or <code>imagesc(abs(psi).^2)</code> (MATLAB).',
+  { type: 'choice', text: 'The picture shows what your program calculated: the light <span class="nb">|ψ(x, y)|²</span> at <span class="nb">z = 2 mm.</span> The circle is the waveguide. Your program shows it with <code>plt.imshow(abs(psi)**2)</code> (matplotlib) or <code>imagesc(abs(psi).^2)</code> (MATLAB).',
     ask: 'Where is the light?', look: true, options: ['Only inside the circle.', 'Brightest inside the circle, and far out into the glass.', 'Spread evenly over the whole grid.'], ref: 'Brightest inside the circle, and far out into the glass.',
     hint: 'Compare the size of the coloured spot with the circle of the radius 3 μm.',
-    after: () => `This is the mode of the round waveguide. Its eigenvalue is <span class="nb">E<sub>0</sub> = ${f(1000 * MODE2.E, 2)} mm<sup>−1</sup>.</span> Outside the circle ψ falls off roughly as <span class="nb">e<sup>−κ·ρ</sup></span> with the distance ρ from the centre, <span class="nb">κ = √(2k<sub>0</sub> · |E<sub>0</sub>|) = ${f(MODE2.kappa, 2)} μm<sup>−1</sup>:</span> to 1/e every ${f(1 / MODE2.kappa, 1)} μm. A second waveguide 16 μm away stands in this tail.`,
+    after: () => `This is the mode of the round waveguide. Its eigenvalue is <span class="nb">E<sub>0</sub> = ${f(1000 * MODE2.E, 2)} mm<sup>−1</sup>.</span> Outside the circle ψ falls off with the distance ρ from the centre roughly as <span class="nb">e<sup>−κ·ρ</sup>/√ρ,</span> with <span class="nb">κ = √(2k<sub>0</sub> · |E<sub>0</sub>|) = ${f(MODE2.kappa, 2)} μm<sup>−1</sup>.</span> The 1/√ρ is new: with two directions the tail also spreads around the waveguide. ψ falls to 1/e every 3 to 4 μm. A second waveguide 16 μm away stands in this tail: there ψ is ${f(100 * MODE2.at16, 0)} % of its value at the centre.`,
     pic: pic({ kind: 'cross' }) },
-  { type: 'number', text: 'Now the coupler: two round waveguides side by side, at <span class="nb">x = −8 μm</span> and at <span class="nb">x = +8 μm,</span> both at y = 0. Their distance is <span class="nb">s = 16 μm.</span> The index grid is the sum of two discs. Start the beam in the left waveguide: <span class="nb">ψ(x, y) = e<sup>−((x + 8)² + y²)/w₀²</sup>.</span> Make 600 steps of 5 μm, up to <span class="nb">z = 3 mm.</span>',
+  { type: 'number', text: 'Now the coupler: two round waveguides side by side, at <span class="nb">x = −8 μm</span> and at <span class="nb">x = +8 μm,</span> both at y = 0. Their distance is <span class="nb">s = 16 μm.</span> The index grid is the sum of the index grids of the two waveguides. Start the beam in the left waveguide: <span class="nb">ψ(x, y) = e<sup>−((x + 8)² + y²)/w₀²</sup>.</span> Make 600 steps of 5 μm, up to <span class="nb">z = 3 mm.</span>',
     ask: 'Which part of the light is in the right half of the grid, x ≥ 0? Divide the sum of |ψ|² over these points by the sum over all points.', label: 'part =', unit: '', ref: at3, tol: 0.006, ph: '0.00',
     hint: 'Write the index grid of one waveguide as a function of its centre and add two of them: one at (−8, 0) and one at (+8, 0). The right half are the points where your matrix X is ≥ 0.',
     how: CODE.roundCoupler,
     wrongs: [{ ref: () => 1 - at3(), tol: 0.006, text: 'This is the part on the left, or your beam started in the right waveguide. The beam starts at x = −8 μm; the question asks for x ≥ 0.' },
       { ref: (KNOWN2.rightBeamAt0 + KNOWN2.rightOnlyRight) / 2, tol: 0.006, text: 'About half of the light on each side: either your beam starts at x = 0, between the waveguides, or the left waveguide is missing in your index grid. The beam and one of the two waveguides stand at x = −8 μm.' },
-      { ref: (KNOWN2.rightOnlyLeft + KNOWN2.rightTwiceAsFar) / 2, tol: 0.004, text: 'Hardly any light has gone over. Is the second waveguide in your index grid? It is the sum of two discs. And they stand at x = ±8 μm, 16 μm apart, not at ±16 μm.' },
+      { ref: (KNOWN2.rightOnlyLeft + KNOWN2.rightTwiceAsFar) / 2, tol: 0.004, text: 'Hardly any light has gone over. Is the second waveguide in your index grid? Add the index grids of the two waveguides. And they stand at x = ±8 μm, 16 μm apart, not at ±16 μm.' },
+      { ref: KNOWN2.rightBeamBetween, tol: 0.006, text: 'Your waveguides stand at x = ±16 μm, 32 μm apart, and the beam starts between them. s = 16 μm is the distance from one waveguide to the other: they stand at x = ±8 μm.' },
       { ref: KNOWN2.rightStrict, tol: 0.006, text: `Your waveguides have 25 points each, not 29: ${NO_RIM}` }],
-    after: () => `${f(at3(), 2)}: after 3 mm a fifth of the light is in the right waveguide. The picture shows the field of your program at the start and at z = 3 mm.`,
+    after: () => `${f(at3(), 2)}: after 3 mm a fifth of the light is on the right. It has gone over to the right waveguide. The picture shows the light <span class="nb">|ψ(x, y)|²</span> of your program at the start and at <span class="nb">z = 3 mm.</span>`,
     pic: (ok) => (ok ? { kind: 'fields', zs: [0, 3000] } : { kind: 'index' }) },
   { type: 'number', text: 'For two complex numbers with a coupling J, the light in the second one is <span class="nb">sin²(J · z).</span> It is one half when <span class="nb">J · z = π/4.</span> Find this place for your two round waveguides.',
     ask: 'At which z is half of the light on the right for the first time?', label: 'z =', unit: 'mm', ref: zHalf, tol: 0.03, ph: '0.00',
@@ -97,6 +107,8 @@ const steps = [
     how: CODE.roundHalf,
     wrongs: [{ ref: KNOWN2.full / 1000, tol: 0.5, text: 'There almost all the light is on the right. The question asks for the place where half of it is.' },
       { ref: KNOWN2.halfDz10 / 1000, tol: 0.03, text: 'Your step is too long for this grid: with dz = 10 μm the result is wrong by 6 %. Use dz = 5 μm. The last card of this part says how long a step may be.' },
+      { ref: KNOWN2.halfStrictRight / 1000, tol: 0.015, text: 'You count the points with x > 0. The column x = 0 belongs to the right half: x ≥ 0. It holds less than 1 % of the light, but this moves the place by 0.05 mm.' },
+      { ref: KNOWN2.halfSteps, tol: 0.5, text: 'This is the number of steps. Multiply it by dz = 5 μm and give the result in millimetres.' },
       { ref: () => half2Distance(), tol: 30, text: 'This is in micrometres. The field asks for millimetres.' }],
     after: () => `z = ${f(zHalf(), 2)} mm. Here the two waveguides are equally bright.`,
     pic: (ok) => ({ kind: 'part', half: ok, sine: ok }) },
@@ -107,7 +119,7 @@ const steps = [
       { ref: () => 1 / Jr(), tol: 0.05, text: 'This is z divided by π/4. J is π/4 divided by z.' }],
     after: () => `J = ${f(Jr(), 3)} mm⁻¹. The experiment measured <span class="nb">J(16 μm) =</span> <span class="nb">6.672 mm<sup>−1</sup> · e<sup>−0.2348 · 16</sup></span> <span class="nb">= ${f(law(S2), 3)} mm<sup>−1</sup>.</span> Your two round waveguides give ${f(100 * (1 - Jr() / law(S2)), 1)} % less. Their radius and their index contrast are a choice of this workbook: round numbers with which the coupling comes out close to the measured one.`,
     pic: pic({ kind: 'part', half: true, sine: true }) },
-  { type: 'choice', text: 'The picture shows the field of your program on the cross-section at three distances: at the start, at the place where the two waveguides are equally bright, and at <span class="nb">z = 10 mm.</span>',
+  { type: 'choice', text: 'The picture shows the light <span class="nb">|ψ(x, y)|²</span> of your program in the plane of x and y, the cross-section of the sample, at three distances: at the start, at the place where the two waveguides are equally bright, and at <span class="nb">z = 10 mm.</span>',
     ask: 'Where is the light at z = 10 mm?', look: true, options: ['almost all in the left waveguide', 'half in each waveguide', 'almost all in the right waveguide'], ref: 'almost all in the right waveguide',
     hint: 'Look at the third picture: which of the two circles is bright?',
     after: () => `${f(right2At(10000), 2)} of the light is at x ≥ 0. For two complex numbers all of it has gone over at the coupling length <span class="nb">π/(2J) = ${f(Math.PI / (2 * Jr()), 1)} mm;</span> then it comes back. The few per cent that are missing are light that the waveguides do not hold: the beam at the start did not have exactly the form of the mode.`,
@@ -115,8 +127,9 @@ const steps = [
   { type: 'info', title: 'This part is done', end: true,
     html: `<p class="step-text">With two directions across the sample the refractive index is a grid of numbers, Δn(x, y), and the light is a grid of numbers, ψ(x, y). One step is the same as before: the index step at every point, then a Fourier transform in both directions, a phase, and the transform back.</p>
       <p class="step-text">Two round waveguides 16 μm apart exchange the light with <span class="nb">J = 0.152 mm<sup>−1</sup>;</span> the experiment measured <span class="nb">0.156 mm<sup>−1</sup>.</span></p>
-      <p class="step-text">The index grid is yours to change: another radius, another distance, more waveguides, any figure you can write as a matrix. The steps stay the same.</p>
-      <p class="step-text">One rule if you change the grid or the step: the phase of the diffraction step, <span class="nb">(q<sub>x</sub>² + q<sub>y</sub>²) · dz/(2k₀),</span> must stay below 2π for the largest wavenumbers of the grid, <span class="nb">q<sub>x</sub> = q<sub>y</sub> = π/dx.</span> This means <span class="nb">dz &lt; 2k₀ · dx²/π,</span> which is <span class="nb">${f(DZ_LIMIT, 1)} μm</span> for <span class="nb">dx = 1 μm.</span> With half the dx the step must be four times shorter.</p>`,
+      <p class="step-text">The index grid is yours to change: another radius, another distance, more waveguides, any figure you can write as a matrix. The steps stay the same. More waveguides need a larger grid: this one is 64 μm wide, and light that leaves on one side comes back in on the other.</p>
+      <p class="step-text">One rule if you change the grid or the step: the phase of the diffraction step, <span class="nb">(q<sub>x</sub>² + q<sub>y</sub>²) · dz/(2k₀),</span> must stay below 2π for the largest wavenumbers of the grid, <span class="nb">q<sub>x</sub> = q<sub>y</sub> = π/dx.</span> A phase of 2π is the same as no phase. Then these waves keep step with the light in the waveguide, and the sharp edge of the index grid moves light into them. This happens in the program only, not in the glass.</p>
+      <p class="step-text">The rule says <span class="nb">dz &lt; 2k₀ · dx²/π,</span> which is <span class="nb">${f(DZ_LIMIT, 1)} μm</span> for <span class="nb">dx = 1 μm.</span> Stay below it, as the 5 μm of this part do: at ${f(DZ_LIMIT, 1)} μm the result is already wrong by 1 %. With half the dx the step must be four times shorter. In the parts before, this phase passed 2π and did no harm: there the waveguides had a soft edge, and a soft edge puts almost no light at the largest wavenumbers.</p>`,
     pic: pic({ kind: 'top' }) },
 ];
 
@@ -215,7 +228,7 @@ function drawGlass(ctx, w, h, c, st) {
     tag(ctx, k ? 'z = 200 μm' : 'z = 0', X(-31), Y(27), { color: c.fg, px: 12, align: 'left', bg: c.surface });
     if (k) { dot(ctx, X(0), Y(0), 3.2, c.hpsi); tag(ctx, st.value ? f(peak(), 3) : '?', X(0) + 8, Y(0) - 11, { color: c.hpsi, px: 13, align: 'left', bg: c.surface }); }
   });
-  return 'The beam in glass on the whole grid: the light |ψ(x, y)|² at the start and after 200 μm. A strong colour means much light; both pictures use the same scale of colours. The dot marks x = 0, y = 0.';
+  return `The beam in glass on the whole grid: the light |ψ(x, y)|² at the start and after 200 μm. A strong colour means much light; both pictures use the same scale of colours. ${STRETCH} The dot marks x = 0, y = 0.`;
 }
 
 // the light around one waveguide at z = 2 mm
@@ -223,7 +236,7 @@ function drawCross(ctx, w, h, c) {
   const E = 16.5, xr = [-E, E], { px, at } = place(w, h, 1, 2 * E, 2 * E), v = guide2Run().field, top = largest(v), t = [-15, -10, -5, 0, 5, 10, 15];
   const { X, Y } = frame(ctx, c, at[0], px, xr, xr, { xticks: t, yticks: t, xlabel: 'x (μm)', ylabel: 'y (μm)' }, (X, Y) => { cells(ctx, X, Y, px, xr, xr, (j) => shade(v[j], top)); ring(ctx, c, X, Y, px, 0); });
   tag(ctx, 'z = 2 mm', X(-E) + 8, Y(E) + 14, { color: c.fg, px: 12.5, align: 'left', bg: c.surface });
-  return 'The field of one round waveguide at z = 2 mm: the light |ψ(x, y)|² at every grid point. A strong colour means much light. The circle is the waveguide, r = 3 μm.';
+  return `One round waveguide at z = 2 mm: the light |ψ(x, y)|² at every grid point. A strong colour means much light. ${STRETCH} The circle is the waveguide, r = 3 μm.`;
 }
 
 // A run of the coupler for a picture that needs it up to z (μm). A long run is made in pieces, so that the page
@@ -251,7 +264,7 @@ function drawFields(panel, c, st) {
     });
     tag(ctx, v ? zName(st.zs[k]) : 'calculating …', X(xr[0]) + 7, Y(yr[1]) + 13, { color: c.fg, px: px < 5 ? 11 : 12, align: 'left', bg: c.surface });
   });
-  return `The field of the coupler, |ψ(x, y)|² on the cross-section: ${st.zs.map(where).join(', ').replace(/, ([^,]*)$/, ' and $1')}. A strong colour means much light; all pictures use the same scale of colours. The circles are the two waveguides, the dashed line is x = 0.`;
+  return `The coupler: the light |ψ(x, y)|² in the plane of x and y, ${st.zs.map(where).join(', ').replace(/, ([^,]*)$/, ' and $1')}. A strong colour means much light; all pictures use the same scale of colours. ${STRETCH} The circles are the two waveguides, the dashed line is x = 0.`;
 }
 
 // the part of the light on the right against z, up to 12 mm

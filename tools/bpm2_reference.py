@@ -104,6 +104,8 @@ def points_on(x):
 # grids whose points lie between the whole micrometres, so that x = 0 is not a grid point
 out['points_grid_between'] = points_on(np.arange(64) - 31.5)                # x = -31.5 ... 31.5
 out['points_linspace'] = points_on(np.linspace(-32, 32, 64))                # 64 values from -32 to +32: dx = 64/63
+# MATLAB without the points: X^2 + Y^2 is the sum of two matrix products, and gives no error for square matrices
+out['points_matrix_product'] = int(np.sum(G.X @ G.X + G.Y @ G.Y <= R ** 2))
 
 # ---------- a beam in glass ----------
 zero = np.zeros((G.n, G.n))
@@ -137,6 +139,10 @@ out['peak_200_k0_without_n0'] = peak(G.run(G.beam(), zero, 40, k0=2 * pi / LAM)[
 out['peak_200_q_without_2pi'] = peak(G.run(G.beam(), zero, 40, qscale=1 / (2 * pi))[0])
 out['peak_200_without_2'] = peak(G.run(G.beam(), zero, 40, two=1.0)[0])
 out['peak_200_w0_as_sigma'] = peak(G.run(np.exp(-(X ** 2 + Y ** 2) / (2 * W0 ** 2)).astype(complex), zero, 40)[0])
+out['peak_100'] = peak(G.run(G.beam(), zero, 20)[0])                        # the same number as the wider beam at 200 um
+# the wavenumbers in rising order, m = -N/2 ... N/2 - 1, in place of the order of the Fourier transform
+q_rising = np.fft.fftshift(G.q)
+out['peak_200_q_in_rising_order'] = peak(G.run(G.beam(), zero, 40, q2=np.add.outer(q_rising ** 2, q_rising ** 2))[0])
 
 # ---------- one waveguide ----------
 inside = one > 0
@@ -167,6 +173,14 @@ out['inside_2000_radius_as_diameter'] = guide(G.disc(r=R / 2))[-1][0]      # its
 out['inside_2000_diffraction_first'] = guide(first='diffraction')[-1][0]
 out['inside_2000_dz2'] = guide(steps=1000, dz=2.0)[-1][0]
 out['inside_2000_dz1'] = guide(steps=2000, dz=1.0)[-1][0]
+# other index contrasts: that of the parts before, the matrix of true and false itself, 2 in place of 2e-3, 2*10e-3
+out['inside_2000_dn0_of_the_parts_before'] = guide(G.disc(dn=2.4e-3))[-1][0]
+out['inside_2000_dn_1'] = guide(G.disc(dn=1.0))[-1][0]
+out['inside_2000_dn_2'] = guide(G.disc(dn=2.0))[-1][0]
+out['inside_2000_dn0_ten_times'] = guide(G.disc(dn=2.0e-2))[-1][0]
+# psi not started again: the beam after the 200 um of glass goes into the waveguide
+out['inside_2000_after_200_of_glass'] = part(abs(G.run(G.run(G.beam(), zero, 40)[0], one, 400)[0]) ** 2, inside)
+out['strip_10_at_2000'] = part(abs(psi2) ** 2, abs(X) < 10)                 # |x| < 10 um, as with one direction
 # the mode of the waveguide on this grid
 E, U = np.linalg.eigh(G.matrix(one))
 u = U[:, 0].reshape(G.n, G.n)
@@ -177,6 +191,32 @@ out['mode_part_inside'] = part(u ** 2, inside)
 out['mode_part_within_10'] = part(u ** 2, within10)
 out['overlap2_beam_mode'] = float(np.sum(u * G.beam().real) ** 2 / (np.sum(u ** 2) * np.sum(G.beam().real ** 2)))
 out['index_rate_per_mm'] = float(1000 * K0 * DN / N0)
+# The tail of the mode along y = 0. Around a round waveguide it is the Bessel function K0(kappa rho), which is
+# e^(-kappa rho)/sqrt(rho) far out, not e^(-kappa rho) as with one direction.
+row = u[G.n // 2, G.n // 2:] / u[G.mid]
+out['mode_along_x'] = {str(k): float(row[k]) for k in (0, 3, 4, 6, 8, 10, 12, 16)}
+
+
+def bessel_k0(x):
+    t = np.linspace(0.0, 12.0, 240001)
+    f = np.exp(-x * np.cosh(t))
+    return float(np.sum((f[1:] + f[:-1]) / 2) * (t[1] - t[0]))
+
+
+ka = out['kappa']
+out['mode_ratio_16_to_8'] = float(row[16] / row[8])
+out['mode_ratio_16_to_8_bessel'] = bessel_k0(16 * ka) / bessel_k0(8 * ka)
+out['mode_ratio_16_to_8_exp_over_root'] = float(np.exp(-8 * ka) / np.sqrt(2))
+out['mode_ratio_16_to_8_exp'] = float(np.exp(-8 * ka))
+# the distances over which the mode falls to 1/e, one after the other, starting at the rim (x = 3 um)
+logs, places, start = np.log(row[:25]), [], 3.0
+for _ in range(4):
+    target = np.interp(start, np.arange(25), logs) - 1.0
+    k = int(np.argmax(logs < target))
+    here = k - 1 + (logs[k - 1] - target) / (logs[k - 1] - logs[k])
+    places.append(float(here - start))
+    start = here
+out['mode_1_over_e_distances_from_rim'] = places
 
 # ---------- two waveguides: the coupler ----------
 right = X >= 0
@@ -234,6 +274,16 @@ out['half_distance_dz2'] = half_distance(S, 2.0)[0]
 out['half_distance_dz1'] = half_distance(S, 1.0)[0]
 out['half_distance_dz10'], out['half_step_dz10'] = half_distance(S, 10.0)
 out['half_distance_dz20'] = half_distance(S, 20.0)[0]
+# the right half counted as x > 0: the column x = 0 is left out
+dn_two = G.disc(-S / 2) + G.disc(S / 2)
+gt = np.array(G.run(G.beam(-S / 2), dn_two, 1400, record=lambda p: part(abs(p) ** 2, X > 0))[1])
+out['right_3000_x_gt_0'] = float(gt[at(3000)])
+n_gt = int(np.argmax(gt >= 0.5))
+out['half_distance_x_gt_0'], out['half_step_x_gt_0'] = float(DZ * (n_gt + (0.5 - gt[n_gt - 1]) / (gt[n_gt] - gt[n_gt - 1]))), float(DZ * (n_gt + 1))
+out['column_x_0_at_half_step'] = float(part(abs(G.run(G.beam(-S / 2), dn_two, int(round(out['half_step'] / DZ)))[0]) ** 2, X == 0))
+# the waveguides at -16 and +16 um, but the beam at -8 um as the question writes it
+out['right_3000_waveguides_at_plus_minus_s_beam_at_minus_8'] = float(coupler(2 * S, 3000, start=-S / 2)[-1])
+out['half_steps'] = int(round(out['half_step'] / DZ))
 # How long the step may be: the phase of the diffraction step, (qx^2 + qy^2) dz/(2 k0), must stay below 2 pi for the
 # largest wavenumbers of the grid, qx = qy = pi/dx. Beyond this, the steps couple the light of the waveguides to
 # these wavenumbers, and the result is wrong by an amount that jumps from one dz to the next.

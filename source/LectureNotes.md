@@ -202,11 +202,16 @@ below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, a
   round numbers that reproduce J(s): 0.1520 mm⁻¹ at 16 μm (measured 0.1558; the program gives 2.5 % less) and
   0.0941 mm⁻¹ at 18 μm (measured 0.0974; 3.4 % less); decay constant between the two 0.240 μm⁻¹ (measured 0.2348).
   The workbook says that they are its choice.
-- The mode (from the 4096 × 4096 matrix of the equation on the grid): E₀ = −2.4496 mm⁻¹, κ = 0.2117 μm⁻¹, so ψ falls
-  to 1/e every 4.7 μm. 0.498 of its light is on the 29 points, 0.969 within 10 μm. One mode only (the next eigenvalue
-  is above 0). The beam puts 95.0 % of its light into it. The other 5 % stay on the small periodic grid: the light
-  on the 29 points swings between 0.43 and 0.53 from 1 to 5 mm (0.496 at 2 mm, the asked number), and the largest
-  transfer in the coupler is 0.967, not 1.
+- The mode (from the 4096 × 4096 matrix of the equation on the grid): E₀ = −2.4496 mm⁻¹, κ = 0.2117 μm⁻¹. 0.498 of
+  its light is on the 29 points, 0.969 within 10 μm. One mode only (the next eigenvalue is above 0). The beam puts
+  95.0 % of its light into it. The other 5 % stay on the small periodic grid: the light on the 29 points swings
+  between 0.43 and 0.53 from 1 to 5 mm (0.496 at 2 mm, the asked number, is close to the 0.498 of the mode by
+  chance), and the largest transfer in the coupler is 0.967, not 1. The page says both.
+- The tail of the mode is not e^{−κρ} as with one direction. Around a round waveguide it is the Bessel function
+  K₀(κρ), which is e^{−κρ}/√ρ far out. Along y = 0: ψ(16 μm)/ψ(8 μm) = 0.1336 (K₀: 0.1335; e^{−8κ}/√2: 0.130;
+  e^{−8κ}: 0.184), ψ(16 μm)/ψ(0) = 0.019. From the rim it falls to 1/e in 3.2, then 3.7, 4.0 and 4.2 μm, never as
+  slowly as 1/κ = 4.7 μm. This also explains the decay constant of the coupling: κ + 1/(2ρ) = 0.241 μm⁻¹ at
+  ρ = 17 μm, against 0.240 μm⁻¹ from J(16 μm) and J(18 μm).
 - In glass the steps give the formula 1/(1 + (z/z_R)²) to 12 digits at 200 μm (0.2465). At 500 μm the beam is 22 μm
   wide and has reached the edge of the grid (0.04967 against 0.04973).
 - The coupler, s = 16 μm: 0.2098 of the light at x ≥ 0 after 3 mm; half of it at 5168.7 μm (first whole step: 5170);
@@ -216,22 +221,35 @@ below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, a
   of the grid, q_x = q_y = π/dx, so dz < 2k₀dx²/π = 5.83 μm for dx = 1 μm. Beyond it the index step couples the light
   of the waveguide to these wavenumbers (a disc on a coarse grid has Fourier components at all of them). Measured
   half distance against dz = 1 μm: within 0.03 % for dz = 2, 4, 5, 5.5 μm; +0.9 % at 5.8; −6.0 % at 6; +0.1 % at 6.5;
-  −1.2 % at 7; +0.1 % at 8; −6.4 % at 10; −10 % at 20 μm. The error jumps because it depends on which wavenumbers
-  the step hits. With dx = 0.5 μm (128 points) the limit is 1.46 μm: steps of 0.5 to 1.4 μm agree to 0.01 %, 2 μm is
-  off by 0.5 %. The last card of the part states the rule.
+  −1.2 % at 7; +0.1 % at 8; −6.4 % at 10; −10 % at 20 μm. The error jumps because it is a resonance: a wave of the
+  grid with (q_x² + q_y²)dz/(2k₀) + |E₀|dz = 2π keeps step with the mode, and the index step feeds it. The corner
+  q_x = q_y = π/dx is reached at dz = 5.81 μm, so the stated limit of 5.8 μm is the first resonance itself; the
+  page says to stay below it. With dx = 0.5 μm (128 points) the limit is 1.46 μm: steps of 0.5 to 1.4 μm agree to
+  0.01 %, 2 μm is off by 0.5 %. In the parts with one direction the phase at q = π/dx is 10.8 rad, above 2π, and
+  does no harm: the Gaussian index profile has almost nothing at these wavenumbers. The last card says this too.
 - Other grids, J(16 μm) from the half distance. A wider grid with dx = 1 μm: 0.1530 (128 μm wide), 0.1517 (256 μm);
   the 5 % of light that are not in the mode stay on the periodic grid and move the half distance by up to 0.7 %.
   A finer grid of the same width: dx = 0.5 μm 0.1530, dx = 0.25 μm 0.1567 (and 0.0990 at 18 μm). The figure of
   squares covers 29, 28.25 and 27.56 μm² for dx = 1, 0.5 and 0.25 μm (the circle: 28.27 μm²). So the coupling of
   "a round waveguide of 3 μm" is defined to about 3 % only; a student who changes the grid will see this.
 - What the page recognises (each with its own hint). Points: 25 (< in place of ≤), 49 (a square), 9 (r taken as the
-  diameter), 32 (grid points between the whole micrometres: x = −31.5 … 31.5, or 64 values from −32 to +32), 58,
+  diameter), 32 (grid points between the whole micrometres: x = −31.5 … 31.5, or 64 values from −32 to +32), 113
+  (dx = 0.5 μm as in the parts before), 2016 (MATLAB `X^2 + Y^2` without the points: two matrix products), 58,
   4096, 28.3 (the area). Glass, 200 μm: 0.4964 (a transform in one direction only, or |ψ| in place of |ψ|²), 0.1269
-  (k₀ without n₀), 0.9980 (q without 2π), 0.0756 (no 2 in 2k₀; also 400 μm), 0.5668 (beam with 2w₀² in the exponent),
-  0.0497 (500 μm). One waveguide, 2 mm: about 0 (no index step: 2·10⁻⁷; wrong sign: 0.0014), 0.6336 (k₀ in place of
-  k₀/n₀), 0.4373 (25 points), 0.6836 (a square), 0.9376 (within 10 μm). Coupler, 3 mm: 0.79 (the left half, or the
-  beam started on the right), 0.51 (beam at x = 0, or only the right waveguide), 0.037 (only the left waveguide, or
-  waveguides at ±16 μm), 0.2723 (25 points). Half distance: 4.84 mm (dz = 10 μm), 9.9 mm (the largest transfer).
+  (k₀ without n₀), 0.9980 (q without 2π), 0.0756 (no 2 in 2k₀; also 400 μm), 0.5668 (beam with 2w₀² in the exponent;
+  also 100 μm), 0.6984 (wavenumbers in rising order), 0.0497 (500 μm). One waveguide, 2 mm: about 0 (no index step:
+  2·10⁻⁷; wrong sign: 0.0014; Δn = 1: 0.006; Δn₀ = 2: 0.011), 0.2837 (ψ of the glass question not started again),
+  0.4373 (25 points), 0.5418 (Δn₀ = 2.4·10⁻³ of the parts before), 0.6336 (k₀ in place of k₀/n₀), 0.6836 (a
+  square), 0.7956 (`2*10e-3`), 0.9376 (within 10 μm), 0.9584 (|x| < 10 μm). Coupler, 3 mm: 0.79 (the left half, or
+  the beam started on the right), 0.51 (beam at x = 0, or only the right waveguide), 0.43 (waveguides at ±16 μm,
+  beam at −8 μm), 0.037 (only the left waveguide, or waveguides and beam at ±16 μm), 0.2723 (25 points). Half
+  distance: 4.84 mm (dz = 10 μm), 5.22 mm (x > 0 in place of x ≥ 0), 9.9 mm (the largest transfer), 1034 (the
+  number of steps).
+- x > 0 in place of x ≥ 0 is the one slip that passes a question and fails the next: the column x = 0 holds 0.8 %
+  of the light, so the light on the right at 3 mm is 0.2071 (inside the tolerance of 0.2098), but the half distance
+  is 5.217 mm, 0.05 mm too long.
+- MATLAB: with square matrices a product or power without the point (`X^2`, `phi*exp(...)`) is a matrix product
+  and gives no error; with the vectors of the parts before it stopped with one. The card on the step says so.
 - "No index step" gives 2·10⁻⁷ and not a few per cent because of the periodic grid: light in glass repeats itself
   after z_T = k₀L²/π = 11.9 mm for L = 64 μm, and 2 mm is close to z_T/6, where the beam stands in copies beside
   the centre.
