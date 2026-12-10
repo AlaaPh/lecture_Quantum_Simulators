@@ -662,7 +662,7 @@ dn0 = 2.4e-3          # index contrast
 a = 1.2               # um
 
 # the index profile of a waveguide at c
-def guide(c):
+def waveguide(c):
     return dn0*np.exp(-(x - c)**2/a**2)
 
 # one step: index, then diffraction
@@ -670,7 +670,7 @@ def bpmstep(psi, dn, dz):
     psi = psi*np.exp(1j*k0*dn/n0*dz)
     return diffract(psi, dz)
 
-dn = guide(0.0)
+dn = waveguide(0.0)
 psi = np.exp(-x**2/w0**2)
 total = np.sum(abs(psi)**2)
 for n in range(400):  # up to z = 2 mm
@@ -678,8 +678,8 @@ for n in range(400):  # up to z = 2 mm
 
 near = abs(x) < 10
 print(np.sum(abs(psi[near])**2)/total)`,
-    m: `% file guide.m: index profile, waveguide at c
-function dn = guide(c, x)
+    m: `% file waveguide.m: the index profile at c
+function dn = waveguide(c, x)
     dn0 = 2.4e-3;     % index contrast
     a = 1.2;          % um
     dn = dn0*exp(-(x - c).^2/a^2);
@@ -693,7 +693,7 @@ end
 
 % then, in your script:
 % uses x, q, k0, n0, w0 from the part before
-dn = guide(0, x);
+dn = waveguide(0, x);
 psi = exp(-x.^2/w0^2);
 total = sum(abs(psi).^2);
 for n = 1:400         % up to z = 2 mm
@@ -725,9 +725,9 @@ later = psi(N/2 + 1);
 disp(angle(later/before))`,
   },
   bpmCoupler: {
-    py: `# uses guide, bpmstep from the part before
+    py: `# uses waveguide, bpmstep from before
 s = 17.25             # distance in um
-dn = guide(-s/2) + guide(s/2)
+dn = waveguide(-s/2) + waveguide(s/2)
 
 # the part of the light at x >= 0
 def on_right(psi):
@@ -747,9 +747,10 @@ function p = on_right(psi, x)
 end
 
 % then, in your script:
-% uses guide.m, bpmstep.m from the part before
+% uses waveguide.m, bpmstep.m from before
 s = 17.25;            % distance in um
-dn = guide(-s/2, x) + guide(s/2, x);
+dn = waveguide(-s/2, x);
+dn = dn + waveguide(s/2, x);
 % the beam starts in the left waveguide
 psi = exp(-(x + s/2).^2/w0^2);
 for n = 1:1000        % up to z = 5 mm
@@ -780,7 +781,7 @@ disp(z/1000)          % in mm`,
   bpmLaw: {
     py: `# the same for two other distances
 for s in [15.0, 18.0]:
-    dn = guide(-s/2) + guide(s/2)
+    dn = waveguide(-s/2) + waveguide(s/2)
     psi = np.exp(-(x + s/2)**2/w0**2)
     z = 0.0
     while on_right(psi) < 0.5:
@@ -790,7 +791,8 @@ for s in [15.0, 18.0]:
     print(np.pi/(4*z/1000))`,
     m: `% the same for two other distances
 for s = [15, 18]
-    dn = guide(-s/2, x) + guide(s/2, x);
+    dn = waveguide(-s/2, x);
+    dn = dn + waveguide(s/2, x);
     psi = exp(-(x + s/2).^2/w0^2);
     z = 0;
     while on_right(psi, x) < 0.5
@@ -802,7 +804,7 @@ for s = [15, 18]
 end`,
   },
   bpmChain: {
-    py: `# uses guide, bpmstep from the parts before
+    py: `# uses waveguide, bpmstep from before
 # 11 waveguides: distances 18, 15, 18, ...
 xs = [-82.5]
 for n in range(10):
@@ -811,7 +813,7 @@ for n in range(10):
 
 dn = 0*x
 for c in xs:
-    dn = dn + guide(c)
+    dn = dn + waveguide(c)
 
 # the beam starts in waveguide 1
 psi = np.exp(-(x - xs[0])**2/w0**2)
@@ -821,7 +823,7 @@ for n in range(7000): # up to z = 35 mm
 light = abs(psi)**2
 first = x < -73.5     # nearer to 1 than to 2
 print(np.sum(light[first])/np.sum(light))`,
-    m: `% uses guide.m, bpmstep.m from before
+    m: `% uses waveguide.m, bpmstep.m from before
 % 11 waveguides: distances 18, 15, 18, ...
 xs = -82.5;
 for n = 1:10
@@ -835,7 +837,7 @@ end
 
 dn = zeros(size(x));
 for c = xs
-    dn = dn + guide(c, x);
+    dn = dn + waveguide(c, x);
 end
 
 % the beam starts in waveguide 1
@@ -870,10 +872,10 @@ disp(sum(light(last))/sum(light))`,
   bpmDetuned: {
     py: `# uses on_right from the part before
 s = 17.25
-# guide(c) has the contrast 2.4e-3:
+# waveguide(c) has the contrast 2.4e-3:
 # 2.35e-3 on the left, 2.45e-3 on the right
-dn2 = guide(-s/2)*2.35/2.4
-dn2 = dn2 + guide(s/2)*2.45/2.4
+dn2 = waveguide(-s/2)*2.35/2.4
+dn2 = dn2 + waveguide(s/2)*2.45/2.4
 
 psi = np.exp(-(x + s/2)**2/w0**2)
 most = 0.0
@@ -884,10 +886,10 @@ for n in range(3200): # up to z = 16 mm
 print(most)`,
     m: `% uses on_right.m from the part before
 s = 17.25;
-% guide(c, x) has the contrast 2.4e-3:
+% waveguide(c, x) has the contrast 2.4e-3:
 % 2.35e-3 on the left, 2.45e-3 on the right
-dn2 = guide(-s/2, x)*2.35/2.4;
-dn2 = dn2 + guide(s/2, x)*2.45/2.4;
+dn2 = waveguide(-s/2, x)*2.35/2.4;
+dn2 = dn2 + waveguide(s/2, x)*2.45/2.4;
 
 psi = exp(-(x + s/2).^2/w0^2);
 most = 0;
@@ -902,9 +904,10 @@ disp(most)`,
 dn = 0*x
 for n in range(11):   # xs[0] is waveguide 1
     if n % 2 == 0:    # 1, 3, 5, ...
-        dn = dn + guide(xs[n])*2.35/2.4
+        f = 2.35/2.4
     else:             # 2, 4, 6, ...
-        dn = dn + guide(xs[n])*2.45/2.4
+        f = 2.45/2.4
+    dn = dn + f*waveguide(xs[n])
 
 psi = np.exp(-(x - xs[0])**2/w0**2)
 for n in range(7000): # up to z = 35 mm
@@ -916,10 +919,11 @@ print(np.sum(light[first])/np.sum(light))`,
 dn = zeros(size(x));
 for n = 1:11          % xs(1) is waveguide 1
     if mod(n, 2) == 1 % 1, 3, 5, ...
-        dn = dn + guide(xs(n), x)*2.35/2.4;
+        f = 2.35/2.4;
     else              % 2, 4, 6, ...
-        dn = dn + guide(xs(n), x)*2.45/2.4;
+        f = 2.45/2.4;
     end
+    dn = dn + f*waveguide(xs(n), x);
 end
 
 psi = exp(-(x - xs(1)).^2/w0^2);

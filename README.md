@@ -152,7 +152,7 @@ Exercise 5 has its own model, `app/js/workbook/bpm.js`: all lengths in μm, one 
 start is the beam e^{−(x − c)²/w₀²} with w₀ = 5 μm. The wavelength 1.03 μm is that of the experiment. The index of the
 glass (1.5) and the profile of a waveguide are choices of the workbook: with Δn₀ = 2.4·10⁻³ and a = 1.2 μm the model
 in one transverse direction gives the coupling measured in the experiment within 1.2 % between 15 and 19 μm. The
-other order of the two halves of a step, or a step of 2 μm, change the asked numbers by less than a third of their
+other order of the two parts of a step, or a step of 2 μm, change the asked numbers by less than a third of their
 tolerance; a step of 20 μm does not (the half distance is then wrong by 13 %, and the page says so).
 
 **Hamiltonian builder** (`app/builder.html`): a free instrument instead of a guided exercise. A tight-binding

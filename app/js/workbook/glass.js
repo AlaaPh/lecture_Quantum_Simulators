@@ -50,7 +50,7 @@ const steps = [
       <p class="step-text"><b>3.</b> Add the waves again, the transform back: <span class="nb">ifft.</span></p>
       <p class="step-text">On a grid of N points with the spacing dx the Fourier transform uses N wavenumbers, in this order: <span class="nb">q = 2π · m/(N · dx)</span> with <span class="nb">m = 0, 1, …, N/2 − 1,</span> <span class="nb">−N/2, …, −1.</span></p>`,
     pic: pic({ kind: 'parabola', at: 1, grid: true }) },
-  { type: 'number', text: `Write this step in your program, in Python or MATLAB. The grid: <span class="nb">N = ${GRID.N} points,</span> <span class="nb">dx = ${GRID.dx} μm,</span> <span class="nb">x = −128 μm … 127.5 μm,</span> so that x = 0 is point number 256 (counted from 0). The start is the beam <span class="nb">ψ(x) = e<sup>−x²/w₀²</sup></span> with <span class="nb">w<sub>0</sub> = 5 μm.</span> Make 100 steps of <span class="nb">dz = ${DZ} μm.</span>`,
+  { type: 'number', text: `Write this step in your program, in Python or MATLAB. The grid: <span class="nb">N = ${GRID.N} points,</span> <span class="nb">dx = ${GRID.dx} μm,</span> <span class="nb">x = −128 μm … 127.5 μm,</span> so that x = 0 is point number 256 (counted from 0; in MATLAB it is index 257). The start is the beam <span class="nb">ψ(x) = e<sup>−x²/w₀²</sup></span> with <span class="nb">w<sub>0</sub> = 5 μm.</span> Make 100 steps of <span class="nb">dz = ${DZ} μm.</span>`,
     ask: 'What is |ψ|² at x = 0 after these 500 μm? At the start it is 1.', label: '|ψ(0)|² =', unit: '', ref: peak, tol: 0.002, ph: '0.000',
     hint: 'The step has three lines: fft, times e<sup>−i · q² · dz/(2k₀)</sup>, ifft. Check that q contains the factor 2π and that q is in the order of the Fourier transform.',
     how: CODE.bpmGlass,
@@ -67,7 +67,7 @@ const steps = [
     hint: 'Compare the bright stripe at the bottom of the picture with the light at the top. The scale counts in μm.',
     after: () => `<span class="nb">w(1 mm) = 5 μm ·</span> <span class="nb">√(1 + (1000/114.4)²)</span> <span class="nb">= ${f(widthAt(1000), 0)} μm.</span> The sample of the experiment is 76 mm long. Without waveguides the light would be spread over millimetres at its end.`,
     pic: pic({ kind: 'map', zmax: 1000, widths: true }) },
-  { type: 'choice', text: 'The Fourier transform treats the grid as a ring: its right edge is joined to its left edge. Your grid is 256 μm wide. You go on to z = 6 mm, where the beam would be 262 μm wide.',
+  { type: 'choice', text: 'The Fourier transform treats the grid as a ring: its right edge is joined to its left edge. Your grid reaches from −128 μm to +128 μm. You go on to z = 6 mm, where w = 262 μm: the light would reach from −262 μm to +262 μm, twice your grid.',
     ask: 'What does your program show?', look: true, options: ['The beam gets wider and wider.', 'Light that leaves on one side comes back in on the other side.', 'The light disappears at the edges.'], ref: 'Light that leaves on one side comes back in on the other side.',
     hint: 'Look at the picture above z = 3 mm: stripes appear. Two parts of the same light meet there.',
     after: 'The light comes back in and meets itself: the stripes are their interference. No light is lost in this program, the sum of |ψ|² stays the same for ever. So the grid must be wider than everything that happens on it. With waveguides this is easy: they hold the light.',

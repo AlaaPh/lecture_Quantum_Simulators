@@ -173,7 +173,7 @@ below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, a
   for dz ≥ 10 μm the narrow index profile still has Fourier components there, so the step couples the mode to waves
   that leave. dz = 10 μm loses 1 % of the light in 16 mm in this way (seen with an absorbing edge), dz = 5 μm none.
 - What to ask: the first maximum of the light in the second waveguide is flat and moves by 1 to 2 % with the width of
-  the grid and the order of the two halves of a step, because the 3 % of light that are not in the mode stay on the
+  the grid and the order of the two parts of a step, because the 3 % of light that are not in the mode stay on the
   periodic grid. The distance at which half of the light has gone over is steep and stable: 6.833 mm for 17.25 μm,
   the same within 0.007 mm for both orders and for dz = 2 μm. J = π/(4z) from it agrees with half the splitting of
   the two supermodes within 0.3 % (0.11494 against 0.11484 mm⁻¹).

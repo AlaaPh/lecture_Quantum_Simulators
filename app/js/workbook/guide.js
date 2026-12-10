@@ -7,6 +7,8 @@ import { drawMap } from './glass.js';
 import { CODE } from './code.js';
 
 const pic = (o) => () => o;
+// 0.975 (k₀ in place of k₀/n₀) and 0.981 (a 2 in the exponent of the profile) are both typed as 0.98: one text for both
+const TOO_MUCH = 'Your waveguide holds a little too much light: it is too deep or too wide. The factor of the index step is k₀/n₀ = 2π/λ, not k₀. The profile is e<sup>−x²/a²</sup>, without a 2 in the exponent.';
 const f = (v, d) => minus(v.toFixed(d));
 const held = () => heldAt(2000), turn = () => phaseGain(2000, 2500);
 const E0 = () => 1000 * modeE();                                          // per mm
@@ -29,7 +31,7 @@ const steps = [
     after: '14.6 mm⁻¹: in the middle of the waveguide the phase runs ahead of the glass by 14.6 rad on each millimetre. The couplings of Exercise 4 were about 0.1 mm⁻¹. The well is deep; the coupling will be a small effect at its edge.',
     pic: (ok) => ({ kind: 'index', depth: ok }) },
   { type: 'info', title: 'One step with a waveguide',
-    html: `<p class="step-text">A step of the length dz now has two halves:</p>
+    html: `<p class="step-text">A step of the length dz now has two parts, one after the other. Each of them uses the whole dz:</p>
       <p class="step-text"><b>1.</b> the index step: multiply ψ(x) at each point by <span class="nb">e<sup>+i · (k₀/n₀) · Δn(x) · dz</sup>;</span></p>
       <p class="step-text"><b>2.</b> the diffraction step of the last part: fft, times <span class="nb">e<sup>−i · q² · dz/(2k₀)</sup>,</span> ifft.</p>
       <p class="step-text">One after the other is not exact, because in the glass both happen at the same time. The error vanishes for small steps. <span class="nb">dz = ${DZ} μm</span> is small enough for these waveguides.</p>`,
@@ -40,9 +42,9 @@ const steps = [
     how: CODE.bpmGuide,
     wrongs: [{ ref: () => heldAt(2000, { sign: -1 }), tol: 0.004, text: 'Your waveguide pushes the light out. The index step is e<sup>+i · (k₀/n₀) · Δn · dz</sup>, with a plus: a higher index must hold the light.' },
       { ref: () => heldAt(2000, { noIndex: true }), tol: 0.006, text: 'The beam spreads as in glass. Is ψ multiplied by the phase of the index step in every step?' },
-      { ref: () => heldAt(2000, { noN0: true }), tol: 0.004, text: 'Your waveguide is too deep: the factor is k₀/n₀ = 2π/λ, not k₀.' },
-      { ref: () => heldAt(2000, { a: A * Math.SQRT2 }), tol: 0.004, text: 'Your waveguide is too wide: it is e<sup>−x²/a²</sup>, without a 2 in the exponent.' }],
-    after: () => `${f(held(), 2)}: the waveguide holds the light. In glass only 0.18 would be left within 10 μm. The missing ${f(100 * (1 - held()), 0)} % left to the sides on the first half millimetre: the beam did not have exactly the shape that the waveguide holds.`,
+      { ref: () => heldAt(2000, { noN0: true }), tol: 0.004, text: TOO_MUCH },
+      { ref: () => heldAt(2000, { a: A * Math.SQRT2 }), tol: 0.004, text: TOO_MUCH }],
+    after: () => `${f(held(), 2)}: the waveguide holds the light. In glass only 0.18 would be left within 10 μm. About 3 % of the light left to the sides on the first half millimetre: the beam did not have exactly the shape that the waveguide holds. 1 % more belongs to the light that stays, but lies further out than 10 μm.`,
     pic: (ok) => ({ kind: 'map', glass: !ok }) },
   { type: 'choice', text: 'The picture shows the light in the waveguide from z = 0 to z = 2 mm.',
     ask: 'What does the light in the waveguide do after the first half millimetre?', look: true, options: ['It gets wider and wider.', 'It keeps its width.', 'It gets narrower and narrower.'], ref: 'It keeps its width.',
@@ -74,7 +76,7 @@ const steps = [
     wrongs: [{ ref: Math.sqrt(2 * K0 * E_USED), tol: 0.01, text: 'Use |E₀| in μm⁻¹, as k₀: 0.00295 μm⁻¹.' },
       { ref: Math.sqrt((K0 * E_USED) / 1000), tol: 0.002, text: 'The factor 2 is missing: κ = √(2k₀ · |E₀|).' },
       { ref: (2 * K0 * E_USED) / 1000, tol: 0.002, text: 'This is κ². Take the square root.' }],
-    after: () => `κ = ${f(kappa(), 3)} μm⁻¹: outside the waveguide the mode falls to 1/e every 1/κ = ${f(1 / kappa(), 1)} μm. A neighbour at a distance of 17 μm stands in this tail, where u has fallen to e<sup>−4</sup> = 2 %. This little rest is the coupling.`,
+    after: () => `κ = ${f(kappa(), 3)} μm⁻¹: outside the waveguide the mode falls to 1/e every 1/κ = ${f(1 / kappa(), 1)} μm. A neighbour at a distance of 17 μm stands in this tail, where u has fallen to e<sup>−4</sup> = 2 %. This small remainder couples the two waveguides.`,
     pic: (ok) => ({ kind: 'tail', slope: ok }) },
   { type: 'info', title: 'This part is done', end: true,
     html: `<p class="step-text">A waveguide is a well in the wave equation. It holds light of one shape, the mode, which only turns its phase: ψ(x, z) = u(x) · e<sup>−iE₀z</sup>. Outside the waveguide the mode falls off as e<sup>−κ|x|</sup>.</p>
