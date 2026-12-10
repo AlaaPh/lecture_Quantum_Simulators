@@ -65,7 +65,7 @@ const steps = [
     wrongs: [{ ref: () => turn() / 0.5, tol: 0.03, text: 'Check the sign. The phase grows, and ψ ∝ e<sup>−iE₀z</sup>: so E₀ is negative.' },
       { ref: () => -turn() * 0.5, tol: 0.02, text: 'Divide the angle by 0.5 mm, do not multiply.' },
       { ref: () => -turn(), tol: 0.02, text: 'This is the angle itself. E₀ is the angle per millimetre, with a minus: divide by 0.5 mm.' }],
-    after: () => `E<sub>0</sub> = ${f(-turn() / 0.5, 2)} mm⁻¹. (Without the grid in z the equation gives ${f(E0(), 2)} mm⁻¹; the few per cent of light that are not in the mode disturb the phase a little.) Negative means bound: a wave in glass has q²/(2k<sub>0</sub>) ≥ 0, the mode lies below all of them. In Exercises 1 to 4 this number was left out of H: all waveguides were equal, and the same number on the whole diagonal changes no |ψ|².`,
+    after: () => `E<sub>0</sub> = ${f(-turn() / 0.5, 2)} mm⁻¹. (The exact eigenvalue of the mode is ${f(E0(), 2)} mm⁻¹; the few per cent of light that are not in the mode disturb the phase a little.) Negative means bound: a wave in glass has q²/(2k<sub>0</sub>) ≥ 0, the mode lies below all of them. Until now this number was left out of H: the same number on the whole diagonal changes no |ψ|². Only a difference between the waveguides counts, like the ±Δ of Exercise 3.`,
     pic: pic({ kind: 'phase', angle: true }) },
   { type: 'number', text: 'Outside the waveguide Δn = 0, and the mode obeys <span class="nb">E<sub>0</sub> · u = −u″/(2k<sub>0</sub>).</span> Because E<sub>0</sub> is negative, the solution is no wave but a tail that falls off:',
     formula: '<span class="nb">u(x) ∝ e<sup>−κ·|x|</sup>,</span> <span class="nb">κ = √(2k<sub>0</sub> · |E<sub>0</sub>|)</span>',

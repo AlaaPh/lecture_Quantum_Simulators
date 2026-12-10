@@ -179,6 +179,73 @@ out['half_distance_1725_dz2'] = float(half_distance(17.25, 2.0))
 out['half_distance_1725_dz20'] = float(half_distance(17.25, 20.0))
 out['right_5000_s1725_diffraction_first'] = float(coupler(17.25, 5000, first='diffraction')[-1])
 
+# ---------- two waveguides with different index steps ----------
+LOW, HIGH = 2.35e-3, 2.45e-3
+out['mode_E_per_mm_low_high'] = [float(1000 * np.linalg.eigvalsh(matrix(profile([0.0], d)))[0]) for d in (LOW, HIGH)]
+out['onsite_delta_per_mm'] = (out['mode_E_per_mm_low_high'][0] - out['mode_E_per_mm_low_high'][1]) / 2
+
+
+def detuned(left, right_dn, **kw):
+    """the largest part of the light at x >= 0 up to 16 mm, and the distance at which it is reached"""
+    f = np.array(run(beam(-8.625), profile([-8.625, 8.625], [left, right_dn]), 3200, record=lambda p: np.sum(abs(p[right]) ** 2) / np.sum(abs(p) ** 2), **kw)[1])
+    return float(f.max()), float(DZ * (int(np.argmax(f)) + 1))
+
+
+out['detuned_max'], out['detuned_max_at'] = detuned(LOW, HIGH)
+out['detuned_max_reversed'] = detuned(HIGH, LOW)[0]
+out['detuned_max_diffraction_first'] = detuned(LOW, HIGH, first='diffraction')[0]
+out['detuned_two_numbers'] = out['exact_J_per_mm']['17.25'] ** 2 / (out['exact_J_per_mm']['17.25'] ** 2 + out['onsite_delta_per_mm'] ** 2)
+
+# ---------- an SSH chain of eleven waveguides ----------
+
+
+def positions(first=18.0, second=15.0, n=11, x1=-82.5):
+    xs = [x1]
+    for m in range(n - 1):
+        xs.append(xs[-1] + (first if m % 2 == 0 else second))
+    return xs
+
+
+def ssh(start=1, z=35000.0, dn=DN, xs=None, **kw):
+    """the part of the light in every waveguide (the points nearer to it than to another one), then in the first
+    (x < -73.5) and in the last (x > 75) as the questions count it"""
+    xs = positions() if xs is None else xs
+    psi = run(beam(xs[start - 1]), profile(xs, dn), int(round(z / kw.get('dz', DZ))), **kw)[0]
+    light = abs(psi) ** 2
+    edges = [-1e9] + [(a + b) / 2 for a, b in zip(xs[:-1], xs[1:])] + [1e9]
+    per = [float(np.sum(light[(x >= edges[m]) & (x < edges[m + 1])]) / np.sum(light)) for m in range(len(xs))]
+    return per, float(np.sum(light[x < (xs[0] + xs[1]) / 2]) / np.sum(light)), float(np.sum(light[x > (xs[-2] + xs[-1]) / 2]) / np.sum(light))
+
+
+out['ssh_positions'] = positions()
+per, first, _ = ssh(1)
+out['ssh_light_per_waveguide_35mm'] = per
+out['ssh_first_35mm'] = first
+out['ssh_last_35mm_start11'] = ssh(11)[2]
+out['ssh_first_35mm_diffraction_first'] = ssh(1, first='diffraction')[1]
+out['ssh_first_35mm_dz2'] = ssh(1, dz=2.0)[1]
+out['ssh_first_mm'] = {str(z // 1000): ssh(1, float(z))[1] for z in (10000, 20000, 30000, 40000)}
+out['ssh_first_35mm_equal_distances'] = ssh(1, xs=positions(16.5, 16.5))[1]
+out['ssh_first_35mm_strong_first'] = ssh(1, xs=positions(15.0, 18.0))[1]
+out['ssh_first_35mm_start2'] = ssh(2)[1]
+odd_low = [LOW if m % 2 == 0 else HIGH for m in range(11)]
+out['ssh_onsite_first_35mm'] = ssh(1, dn=odd_low)[1]
+out['ssh_onsite_first_35mm_reversed'] = ssh(1, dn=[HIGH if m % 2 == 0 else LOW for m in range(11)])[1]
+out['ssh_onsite_first_35mm_diffraction_first'] = ssh(1, dn=odd_low, first='diffraction')[1]
+out['ssh_onsite_light_per_waveguide_35mm'] = ssh(1, dn=odd_low)[0]
+# the same chain as a matrix: the two couplings of the steps next to the diagonal
+Jw, Js = out['J_per_mm']['18'], out['J_per_mm']['15']
+Hm = np.zeros((11, 11))
+for m in range(10):
+    Hm[m, m + 1] = Hm[m + 1, m] = Jw if m % 2 == 0 else Js
+Em, Vm = np.linalg.eigh(Hm)
+out['ssh_matrix_edge_ratio'] = float(Vm[2, 5] / Vm[0, 5])
+out['ssh_matrix_edge_weight'] = float(Vm[0, 5] ** 2)
+out['ssh_matrix_edge_E'] = float(Em[5])
+start = np.zeros(11); start[0] = 1
+out['ssh_matrix_first_35mm'] = float(abs((Vm @ (np.exp(-1j * Em * 35.0) * (Vm.T @ start)))[0]) ** 2)
+out['ssh_matrix_first_mean_20_60mm'] = float(np.mean([abs((Vm @ (np.exp(-1j * Em * z) * (Vm.T @ start)))[0]) ** 2 for z in np.arange(20.0, 60.01, 0.25)]))
+
 path = pathlib.Path(__file__).with_name('workbook_numbers.json')
 data = json.loads(path.read_text(encoding='utf-8'))
 data['bpm'] = out

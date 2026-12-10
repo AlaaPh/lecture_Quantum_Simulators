@@ -57,7 +57,8 @@ WANT = {
     'onsite': [X['onsite21_mid'], (X['onsite_gamma_over_pi_M400'], 2), (X['onsite_gamma_over_pi_M400_21'], 2)],
     'aah': R['J_z0'] + R['J_quarter'] + R['eig_k0_z0'] + [R['abs_overlap3_k0_k2pi50_phi0'], R['zak3_M50_phi0_over_pi'], R['zak3_M50_phiquarter_over_pi'], R['F3_first_plaquette_N10_over_pi'], R['sumF3_N10_over_pi'], R['chern_N10'][1]],
     # Exercise 5: a program that looks at whole steps finds the first step with half of the light on the right
-    'bpm': [B['peak_500'], B['held_2000'], B['phase_2000_2500'], B['right_5000_s1725'], B['half_step']['17.25'] / 1000, B['J_from_half_step_per_mm']['15'], B['J_from_half_step_per_mm']['18']],
+    'bpm': [B['peak_500'], B['held_2000'], B['phase_2000_2500'], B['right_5000_s1725'], B['half_step']['17.25'] / 1000, B['J_from_half_step_per_mm']['15'], B['J_from_half_step_per_mm']['18'],
+            B['ssh_first_35mm'], B['ssh_last_35mm_start11'], B['detuned_max'], B['ssh_onsite_first_35mm']],
 }
 def numbers(text):                      # every number on the lines that hold nothing but numbers
     out = []

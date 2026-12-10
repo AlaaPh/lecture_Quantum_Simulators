@@ -1,5 +1,5 @@
 // Exercise 5, third part: two waveguides in the beam propagation (task 10a). The light passes from one to the
-// other as for the 2 × 2 matrix of Exercise 1; the distance at which both are equally bright gives the coupling J;
+// other as for two complex numbers with a coupling J; the distance at which both are equally bright gives J;
 // J for three distances against the coupling measured in the experiment.
 import { tag, axes, minus, curve, dash, dot } from './draw.js';
 import { DN, A, W0, law, rightAt, halfDistance, fullDistance, J, couplerRun, couplerMap, LONG, kappa } from './bpm.js';
@@ -16,7 +16,7 @@ const LAW = '<span class="nb">J(s) = 6.672 mm<sup>−1</sup> ·</span> <span cla
 const steps = [
   { type: 'info', title: 'Two waveguides in eight small questions', button: 'Start',
     html: `<p class="step-text">Now two waveguides, at x = −s/2 and at x = +s/2. Their distance is <span class="nb">s = 17.25 μm,</span> the average distance in the lattice of Exercise 4. The beam enters the left one.</p>
-      <p class="step-text">In Exercise 1 two coupled waveguides were two complex numbers and a matrix with the coupling J next to the diagonal. The light went over to the other waveguide and came back. J was a number that somebody gave you.</p>
+      <p class="step-text">Until now two neighbouring waveguides were two complex numbers, with the coupling J next to the diagonal of the matrix H. For two waveguides alone lecture 2 gave the result: the light goes over to the other waveguide and comes back. J was a number that somebody gave you.</p>
       <p class="step-text">Does the wave equation do the same? And where does J come from? This is task 10a of the task sheet: how do you change a coupling in a beam propagation?</p>`,
     pic: pic({ kind: 'two' }) },
   { type: 'number', text: 'Put the two waveguides into your program: Δn(x) is the sum of one waveguide at −s/2 and one at +s/2, with <span class="nb">s = 17.25 μm.</span> Start the beam in the left one: <span class="nb">ψ(x) = e<sup>−(x + s/2)²/w₀²</sup>.</span> Make 1000 steps of 5 μm, up to <span class="nb">z = 5 mm.</span>',
@@ -32,7 +32,7 @@ const steps = [
   { type: 'choice', text: 'The picture shows the part of the light on the right while you go on to z = 16 mm.',
     ask: 'Where is the light at z = 13.4 mm?', look: true, options: ['almost all on the left', 'half on each side', 'almost all on the right'], ref: 'almost all on the right',
     hint: 'Read the curve at z = 13.4 mm: how close to 1 is it?',
-    after: () => `Almost all of it is on the right, ${f(rightAt(fullDistance()), 2)}, and then it comes back. This is what the two complex numbers of Exercise 1 did: there the light in the second waveguide was <span class="nb">sin²(J · z).</span>`,
+    after: () => `Almost all of it is on the right, ${f(rightAt(fullDistance()), 2)}, and then it comes back. Two complex numbers with the coupling J do the same: for them <span class="nb">i dψ/dz = Hψ</span> gives the light in the second waveguide as <span class="nb">sin²(J · z).</span> All of it has gone over at <span class="nb">z = π/(2J),</span> the coupling length of lecture 2.`,
     pic: (ok) => ({ kind: 'part', sine: ok }) },
   { type: 'number', text: 'For two complex numbers with the coupling J the light on the right is <span class="nb">sin²(J · z).</span> It is one half when <span class="nb">J · z = π/4.</span> Find this place in your program.',
     ask: 'At which z is half of the light on the right for the first time?', label: 'z =', unit: 'mm', ref: zHalf, tol: 0.03, ph: '0.00',
@@ -48,7 +48,7 @@ const steps = [
     hint: 'π/4 = 0.7854. Divide by 6.83 mm.', how: 'J = 0.7854 / 6.83 mm = 0.115 mm⁻¹.',
     wrongs: [{ ref: () => 2 * Js(), tol: 0.0015, text: 'J · z = π/2 holds where all the light is on the right. Here half of it is: J · z = π/4.' },
       { ref: () => 1 / Js(), tol: 0.05, text: 'This is z divided by π/4. J is π/4 divided by z.' }],
-    after: () => `J = ${f(Js(), 3)} mm⁻¹. In Exercise 1 this number stood next to the diagonal of H. Now it follows from the refractive index of the glass.`,
+    after: () => `J = ${f(Js(), 3)} mm⁻¹. In Exercises 1 to 4 such a number stood next to the diagonal of H. Now it follows from the refractive index of the glass.`,
     pic: pic({ kind: 'part', half: true, sine: true }) },
   { type: 'number', text: 'Compare with the experiment. There the coupling of two waveguides was measured for many distances s. You used the result in Exercise 4:',
     formula: LAW, ask: 'Calculate the measured coupling for s = 17.25 μm.', label: 'J =', unit: 'mm⁻¹', ref: law(S), tol: 0.0008, ph: '0.000',
@@ -81,7 +81,7 @@ const steps = [
     after: () => `γ = ${f(gamma(), 3)} μm⁻¹. The experiment measured 0.2348 μm⁻¹. And the tail of the mode in the last part fell with κ = ${f(kappa(), 3)} μm⁻¹. The coupling is the tail of one mode at the place of the other waveguide; so it falls with the distance as the tail does.`,
     pic: pic({ kind: 'law', points: [S, NEAR, FAR], measured: true, slope: true }) },
   { type: 'info', title: 'This part is done', end: true,
-    html: `<p class="step-text">Two waveguides in the wave equation behave like the 2 × 2 matrix of Exercise 1: the light goes over and comes back. The coupling J is no number that somebody gives you. It follows from the distance of the waveguides and falls as e<sup>−γ·s</sup>.</p>
+    html: `<p class="step-text">Two waveguides in the wave equation behave like two complex numbers with a coupling J: the light goes over and comes back. The coupling J is no number that somebody gives you. It follows from the distance of the waveguides and falls as e<sup>−γ·s</sup>.</p>
       <p class="step-text">This answers task 10a: in a beam propagation you change a coupling by the distance between the waveguides. Your program gives the coupling measured in the experiment to about 1 %.</p>`,
     pic: pic({ kind: 'law', points: [S, NEAR, FAR], measured: true, slope: true }) },
 ];

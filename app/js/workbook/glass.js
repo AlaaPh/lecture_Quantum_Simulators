@@ -38,7 +38,7 @@ const steps = [
   { type: 'number', text: 'A beam is a sum of such waves with many values of q. They turn at different rates, so the beam changes its shape: it spreads. For a beam of the form <span class="nb">ψ(x) = e<sup>−x²/w₀²</sup></span> the result is known. Its width w grows as',
     formula: '<span class="nb">w(z) = w<sub>0</sub> · √(1 + (z/z<sub>R</sub>)²),</span> <span class="nb">z<sub>R</sub> = k<sub>0</sub> · w<sub>0</sub>² / 2</span>',
     ask: 'Calculate z<sub>R</sub> for w₀ = 5 μm.', label: 'z_R =', unit: 'μm', ref: ZR, tol: 0.3, ph: '000.0',
-    hint: '9.15 · 25 = 228.8. Divide by 2.', how: 'z_R = 9.15 μm⁻¹ · (5 μm)² / 2 = 114.4 μm.',
+    hint: '9.15 · 25 = 228.75. Divide by 2.', how: 'z_R = 9.15 μm⁻¹ · (5 μm)² / 2 = 114.4 μm.',
     wrongs: [{ ref: K0 * W0 * W0, tol: 0.3, text: 'This is k₀ · w₀². Divide by 2.' }, { ref: (K0 * W0) / 2, tol: 0.3, text: 'w₀ is squared: k₀ · w₀²/2.' },
       { ref: (Math.PI / LAMBDA) * W0 * W0, tol: 0.3, text: 'You used 2π/λ. The wavenumber in the glass is k₀ = 2π · n₀/λ = 9.15 μm⁻¹.' }],
     after: 'z<sub>R</sub> = 114 μm, the Rayleigh length. After this distance the beam is √2 times wider. A beam of 5 μm keeps its width for a tenth of a millimetre only.',

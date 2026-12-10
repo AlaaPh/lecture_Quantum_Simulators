@@ -145,6 +145,49 @@ All numbers below were computed with numpy in two independent ways and by the pa
   called J₄, here J₃: the paper counts the couplings one waveguide later (its J_n couples waveguides n − 1 and n).
   The lattice is the same.
 
+## Beam propagation in the workbook (Exercise 5, task 10)
+
+Computed with numpy by `tools/bpm_reference.py` and by the page (`app/js/workbook/bpm.js`); `tools/test_workbook.mjs`
+compares the two. The slides of the lecture on beam propagation were not available when this was written: the model
+below follows VL2 (paraxial Helmholtz equation, z as time) and the task sheet, and must be checked against them.
+
+- Equation: i ∂ψ/∂z = −(1/2k₀)∂²ψ/∂x² − (k₀/n₀)Δn(x)ψ, k₀ = 2πn₀/λ, one transverse direction x, ψ ∝ e^{−iEz}. The
+  in-phase supermode of two waveguides has the lower eigenvalue: in this equation the coupling is −J, as on the slides
+  from the tight-binding part on. The workbook's +J changes no |ψ|² (see "One rule for the signs").
+- From the paper (Jürgensen et al., arXiv:2201.08258v1 with its Supplemental Material): light of 1030 nm; Corning
+  Eagle XG; the coupling J(s)/mm⁻¹ = 6.672·exp(−234.8 s/mm) from directional couplers with 16 to 20 μm; the on-site
+  difference of two waveguides written next to each other, V(s)/mm⁻¹ = 0.291 − 0.0124 s/μm; a straight waveguide of
+  76.15 mm in the uncut sample, ten cuts of 7.1 mm; loss (0.33 ± 0.02) dB/cm. The paper gives no index profile, no n₀
+  and no continuous equation; its simulations are tight binding.
+- Chosen for the workbook: n₀ = 1.5 (a round number for a borosilicate glass; the paper gives none), and one waveguide as
+  Δn(x) = Δn₀·e^{−x²/a²} with Δn₀ = 2.4·10⁻³, a = 1.2 μm. With these two numbers the one-dimensional model gives
+  J(15 μm) = 0.1950, J(17.25 μm) = 0.1149, J(18 μm) = 0.0966 mm⁻¹: 1.1 % below the measured coupling from 15 to
+  19 μm, with the decay constant 0.2341 μm⁻¹ (measured 0.2348). A real waveguide is several μm wide; the narrow
+  profile is what a model with one transverse direction needs to give the measured prefactor (a wider one, a = 3 μm
+  with the same decay constant, gives about a quarter more coupling). It holds one mode only (the next eigenvalue is above 0).
+- The mode: E₀ = −2.9504 mm⁻¹, κ = √(2k₀|E₀|) = 0.2324 μm⁻¹, full width at half maximum of |u|² 4.4 μm. A beam
+  e^{−x²/w₀²} with w₀ = 5 μm puts 97.1 % of its light into it (97.9 % for w₀ = 5.85 μm, the best width).
+- Grid and step: 512 points, dx = 0.5 μm (the eigenvalue is the same to four digits with dx = 0.25 μm), dz = 5 μm.
+  The split step is not safe for every dz: with dz = 20 μm the half distance of two waveguides is wrong by 13 %,
+  with dz = 50 μm the result is useless. Reason: the diffraction phase q²dz/(2k₀) reaches 2π at q = √(4πk₀/dz), and
+  for dz ≥ 10 μm the narrow index profile still has Fourier components there, so the step couples the mode to waves
+  that leave. dz = 10 μm loses 1 % of the light in 16 mm in this way (seen with an absorbing edge), dz = 5 μm none.
+- What to ask: the first maximum of the light in the second waveguide is flat and moves by 1 to 2 % with the width of
+  the grid and the order of the two halves of a step, because the 3 % of light that are not in the mode stay on the
+  periodic grid. The distance at which half of the light has gone over is steep and stable: 6.833 mm for 17.25 μm,
+  the same within 0.007 mm for both orders and for dz = 2 μm. J = π/(4z) from it agrees with half the splitting of
+  the two supermodes within 0.3 % (0.11494 against 0.11484 mm⁻¹).
+- SSH chain: 11 waveguides, distances 18, 15, 18, … μm from x₁ = −82.5 μm. Start in waveguide 1: 0.601 of the light
+  in waveguide 1 at 35 mm (0.594 to 0.605 between 30 and 40 mm); the 11 × 11 matrix with the two couplings of the
+  steps gives 0.611, and (weight of its E = 0 state in waveguide 1)² = 0.7547² = 0.570. Start in waveguide 11: 0.029.
+  Equal distances of 16.5 μm: 0.008.
+- On-site term: E₀ = −2.8475 and −3.0546 mm⁻¹ for Δn₀ = 2.35 and 2.45·10⁻³, so Δ = 0.1036 mm⁻¹. Two such
+  waveguides at 17.25 μm exchange at most 0.555 of the light (two numbers: J²/(J² + Δ²) = 0.552). Chain with the
+  smaller index step on the odd waveguides: 0.523 in waveguide 1 at 35 mm (it varies from 0.46 to 0.55 between 30 and
+  40 mm); with the two index steps exchanged 0.437. The phase of the light in waveguide 1 is too disturbed by the
+  rest of the light to read the shift +Δ of the edge state from it; the workbook does not ask for it.
+- Not in the workbook: a second transverse direction, losses, the curved waveguides of the pump, an absorbing edge.
+
 ## Where the app differs
 
 - The app and the hands-on code use **+J** everywhere. Eigenvalues, bands, Zak phase and edge-state energies are

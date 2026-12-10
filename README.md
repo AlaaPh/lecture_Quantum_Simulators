@@ -10,7 +10,7 @@ intuition behind them.
 |---|---|
 | `source/` | Source documents. `Coding_sessions_v1_annotated.pdf` is the task sheet with the reviewer's notes, `LectureNotes.md` the conventions of lectures VL1–VL8 that the exercises follow. |
 | `app/` | **Quantum Simulators Lab**, a static web app (no build step). Open `app/index.html` through any static server. |
-| `tools/` | Helper scripts (`make_artifact.py` builds the preview version of the app) and the tests of the workbook: `workbook_numbers.json` holds its reference numbers (`workbook_reference.py` computes those of Exercises 1 to 3), `test_workbook.mjs` compares the page with them and tests every question, `check_workbook.cjs` drives the page in a browser, `test_code_hints.sh` runs the code shown as worked answers. |
+| `tools/` | Helper scripts (`make_artifact.py` builds the preview version of the app) and the tests of the workbook: `workbook_numbers.json` holds its reference numbers (`workbook_reference.py` computes those of Exercises 1 to 3, `bpm_reference.py` those of Exercise 5), `test_workbook.mjs` compares the page with them and tests every question, `check_workbook.cjs` drives the page in a browser, `test_code_hints.sh` runs the code shown as worked answers. |
 
 ## The app
 
@@ -68,7 +68,7 @@ the same picture with more guides.
 the screen at a time, with one picture. Every answer is checked at once; a wrong answer gets a hint, and after two
 wrong tries the worked answer can be shown. A right number with too few decimals is told as such and is no wrong try;
 the usual mistakes (a wrong index, a missing complex conjugate, a loop that is not closed, …) get their own hint. The first card lists the parts, grouped by exercise, with what is done.
-Twelve parts:
+Fifteen parts:
 
 *Exercise 1*
 1. **Three waveguides** (nine questions, by hand) — the state as three complex numbers, |ψ|² and phase, the matrix
@@ -111,6 +111,26 @@ Twelve parts:
    C = 2; then C from the plaquettes of a 10 × 10 grid; band 2 with C = −3; the sum over all five bands,
    2 − 3 + 2 − 3 + 2 = 0.
 
+*Exercise 5* (beam propagation, task 10)
+12. **A beam in glass** (six questions) — the wave equation of lecture 2, i ∂ψ/∂z = −(1/2k₀)∂²ψ/∂x² − (k₀/n₀)Δn(x)ψ, in one
+   direction x across the sample: k₀ = 2πn₀/λ = 9.15 μm⁻¹ for λ = 1.03 μm and n₀ = 1.5, the phase q²/(2k₀) of a tilted
+   wave, the Rayleigh length 114 μm of a beam of 5 μm; then the student's own program: the diffraction step (fft, a
+   phase, ifft) on a grid of 512 points with dx = 0.5 μm, checked against the formula for a Gaussian beam
+   (|ψ(0)|² = 0.223 after 500 μm), and what the periodic grid does with light that reaches its edge.
+13. **A waveguide** (six questions) — the index step; one waveguide Δn(x) = 2.4·10⁻³·e^{−x²/a²}, a = 1.2 μm, holds
+   96 % of the beam; the light that stays is the mode; the turn of its phase (1.48 rad in 0.5 mm) gives its
+   eigenvalue E₀ = −2.95 mm⁻¹, and outside the waveguide it falls as e^{−κ|x|} with κ = 0.232 μm⁻¹.
+14. **Two waveguides (task 10a)** (eight questions) — two waveguides 17.25 μm apart: 31 % of the light is on the other
+   side after 5 mm, half of it after 6.83 mm, so J = π/(4z) = 0.115 mm⁻¹; the coupling measured in the experiment of
+   Exercise 4 is 0.116 mm⁻¹. Then 15 μm and 18 μm: J = 0.195 and 0.097 mm⁻¹, a decay constant of 0.234 μm⁻¹
+   (measured: 0.2348 μm⁻¹). A coupling is changed by the distance between the waveguides.
+15. **SSH chain of waveguides (task 10)** (eight questions) — eleven waveguides whose distances alternate between
+   18 μm and 15 μm. Light sent into waveguide 1, the end with the weak coupling, stays there (0.60 after 35 mm; the
+   state with E = 0 of the matrix predicts 0.57), with light in the odd waveguides only; light sent into
+   waveguide 11 leaves (0.03). Task 10b: an on-site term is another index step. Two waveguides with 2.35 and
+   2.45·10⁻³ exchange at most 55 % of their light, J²/(J² + Δ²) with Δ = 0.104 mm⁻¹; with these two index steps on
+   the odd and on the even waveguides of the chain the edge state keeps its place (0.52).
+
 The three interactive pages of Exercises 1 to 3 stay as they are; the first card of the workbook links to them.
 
 For the questions with code the worked answer is a few lines in Python and in MATLAB (the MATLAB lines were run in
@@ -126,6 +146,14 @@ J₁ … J₄ next to the diagonal, J₅e^{ik} bottom left and J₅e^{−ik} top
 with the number of its unit cell. The models are in `app/js/workbook/lattice.js` (Exercises 1 to 3) and
 `app/js/workbook/aah.js` (Exercise 4); the reference numbers, computed independently with numpy, are in
 `tools/workbook_numbers.json`. A part is one file in `app/js/workbook/`; `parts.js` lists them in their order.
+
+Exercise 5 has its own model, `app/js/workbook/bpm.js`: all lengths in μm, one step dz = 5 μm is the index step
+ψ → ψ·e^{+i(k₀/n₀)Δn·dz} followed by the diffraction step φ(q) → φ(q)·e^{−iq²dz/(2k₀)} of the Fourier transform, the
+start is the beam e^{−(x − c)²/w₀²} with w₀ = 5 μm. The wavelength 1.03 μm is that of the experiment. The index of the
+glass (1.5) and the profile of a waveguide are choices of the workbook: with Δn₀ = 2.4·10⁻³ and a = 1.2 μm the model
+in one transverse direction gives the coupling measured in the experiment within 1.2 % between 15 and 19 μm. The
+other order of the two halves of a step, or a step of 2 μm, change the asked numbers by less than a third of their
+tolerance; a step of 20 μm does not (the half distance is then wrong by 13 %, and the page says so).
 
 **Hamiltonian builder** (`app/builder.html`): a free instrument instead of a guided exercise. A tight-binding
 Hamiltonian is built by plugging couplings into a matrix, and its spectrum is shown at once.
@@ -219,11 +247,14 @@ console.log(s.chiral.nu, s.inGap.filter(Boolean).length);      // winding number
 
 The workbook has its own tests. `tools/workbook_numbers.json` holds its reference numbers. They are not produced
 by the page: the numbers of the five-waveguide lattice were computed with numpy in two independent ways, the numbers
-of Exercises 1 to 3 (key `exercises`) by `tools/workbook_reference.py`.
+of Exercises 1 to 3 (key `exercises`) by `tools/workbook_reference.py`, those of Exercise 5 (key `bpm`) by
+`tools/bpm_reference.py`, which steps with numpy.fft and takes the eigenvalues from the matrix of the wave equation on
+the grid, where the page has its own Fourier transform and integrates the equation outward.
 
 ```bash
 node tools/test_workbook.mjs       # the model against the stored numbers, every question, the reader of typed numbers
 node tools/check_workbook.cjs      # the page in headless Chromium (needs Playwright): every question, hints, phone width
 bash tools/test_code_hints.sh      # the code of "Show me how" as a student would run it: Python, and MATLAB lines in Octave
 python3 tools/workbook_reference.py   # writes the numbers of Exercises 1 to 3 again (numpy)
+python3 tools/bpm_reference.py        # writes the numbers of Exercise 5 again (numpy)
 ```

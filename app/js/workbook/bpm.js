@@ -130,8 +130,8 @@ export const guideMap = (zmax = 2000, rows = 100) => once(`guidemap:${zmax}:${ro
 // x = 0 outward (Runge–Kutta, step 0.01 μm) and E is moved until u neither grows to +∞ nor to −∞.
 // even: u'(0) = 0 (the mode of one waveguide at x = 0, or the in-phase supermode of two waveguides at ±s/2);
 // odd:  u(0) = 0 (the supermode in antiphase). Returns E in 1/μm.
-function shoot(centres, even, lo, hi) {
-  const h = 0.01, X = Math.max(...centres.map(Math.abs)) + 50, V = (x) => { let s = 0; for (const c of centres) s += Math.exp(-((x - c) ** 2) / A ** 2); return -INDEX_RATE * s; };
+function shoot(centres, even, lo, hi, dn = DN) {
+  const h = 0.01, X = Math.max(...centres.map(Math.abs)) + 50, rate = (K0 * dn) / N0, V = (x) => { let s = 0; for (const c of centres) s += Math.exp(-((x - c) ** 2) / A ** 2); return -rate * s; };
   const end = (E) => {
     let u = even ? 1 : 0, v = even ? 0 : 1;
     const f = (x, uu) => 2 * K0 * (V(x) - E) * uu;
@@ -145,7 +145,7 @@ function shoot(centres, even, lo, hi) {
   for (let n = 0; n < 60; n++) { const mid = (lo + hi) / 2; if (end(mid) > 0) lo = mid; else hi = mid; }
   return (lo + hi) / 2;
 }
-export const modeE = () => once('modeE', () => shoot([0], true, -INDEX_RATE, -1e-6));                  // of one waveguide, 1/μm
+export const modeE = (dn = DN) => once(`modeE:${dn}`, () => shoot([0], true, (-K0 * dn) / N0, -1e-6, dn));   // of one waveguide with the index step dn, 1/μm
 export const kappa = (E = modeE()) => Math.sqrt(2 * K0 * Math.abs(E));                               // the mode falls as e^{−κ|x|}
 // coupling of two waveguides at the distance s from the two supermodes: J = (E_antiphase − E_in phase)/2, in 1/mm
 export const exactJ = (s) => once(`exactJ:${s}`, () => { const E0 = modeE(), c = [-s / 2, s / 2]; return (1000 * (shoot(c, false, E0, E0 + 1e-3) - shoot(c, true, -INDEX_RATE, E0))) / 2; });
@@ -177,3 +177,62 @@ export function fullDistance(s = 17.25) { const { right, dz } = couplerRun(s, { 
 export const couplingFrom = (zHalf) => (Math.PI * 1000) / (4 * zHalf);   // J in 1/mm from sin²(J·z) = 1/2, z in μm
 export const J = (s, opt) => couplingFrom(halfDistance(s, opt));
 export const couplerMap = (s = 17.25, zmax = LONG, rows = 100) => once(`couplermap:${s}:${zmax}:${rows}`, () => { const g = grid(); return map(gauss(g, -s / 2), profile(g, [-s / 2, s / 2]), g, zmax, rows); });
+
+// ---------- two waveguides with different index steps ----------
+// The left waveguide has the index step dnLeft, the right one dnRight, the beam starts left. Returns the largest part
+// of the light that is ever at x ≥ 0 up to 16 mm, and where (μm).
+export function detunedMax(dnLeft, dnRight, s = 17.25) {
+  return once(`detuned:${dnLeft}:${dnRight}:${s}`, () => {
+    const g = grid(), dn = profile(g, [-s / 2, s / 2], [dnLeft, dnRight]), psi = gauss(g, -s / 2), m = g.N / 2; let most = 0, z = 0;
+    run(psi, dn, g, LONG / DZ, { each: (p, n) => { const r = sum2(p, m, g.N) / sum2(p); if (r > most) { most = r; z = n * DZ; } } });
+    return { most, z };
+  });
+}
+export const detunedCurve = (dnLeft, dnRight, s = 17.25) => once(`detunedcurve:${dnLeft}:${dnRight}:${s}`, () => {
+  const g = grid(), dn = profile(g, [-s / 2, s / 2], [dnLeft, dnRight]), psi = gauss(g, -s / 2), m = g.N / 2, out = new Float64Array(LONG / DZ + 1);
+  run(psi, dn, g, LONG / DZ, { each: (p, n) => { out[n] = sum2(p, m, g.N) / sum2(p); } });
+  return out;
+});
+
+// ---------- an SSH chain of eleven waveguides ----------
+// The distances alternate: 18 μm (weak coupling) between waveguides 1 and 2, 15 μm (strong) between 2 and 3, and so
+// on. Waveguide 1 stands at −82.5 μm, waveguide 11 at +82.5 μm.
+export const SSH = { n: 11, first: 18, second: 15, x1: -82.5, z: 35000, low: 2.35e-3, high: 2.45e-3 };
+export function sshPositions(first = SSH.first, second = SSH.second) { const xs = [SSH.x1]; for (let n = 0; n < SSH.n - 1; n++) xs.push(xs[n] + (n % 2 === 0 ? first : second)); return xs; }
+// the index steps with an on-site term: the odd waveguides (1, 3, …) get dnOdd, the even ones dnEven
+export const onsite = (dnOdd = SSH.low, dnEven = SSH.high) => Array.from({ length: SSH.n }, (_, n) => (n % 2 === 0 ? dnOdd : dnEven));
+// The part of the light in each waveguide (the points nearer to it than to any other) after the distance z.
+// opt: start (waveguide 1 … 11), z, dn (index steps), first, second (the two distances).
+export function sshRun(opt = {}) {
+  return once(`ssh:${JSON.stringify(opt)}`, () => {
+    const g = grid(), xs = sshPositions(opt.first, opt.second), start = opt.start ?? 1, psi = gauss(g, xs[start - 1]);
+    run(psi, profile(g, xs, opt.dn ?? DN), g, Math.round((opt.z ?? SSH.z) / DZ));
+    return cells(g, psi, xs);
+  });
+}
+function cells(g, psi, xs) {
+  const out = new Array(xs.length).fill(0), all = sum2(psi);
+  for (let j = 0; j < g.N; j++) { let n = 0; while (n < xs.length - 1 && g.x[j] >= (xs[n] + xs[n + 1]) / 2) n++; out[n] += (psi.re[j] ** 2 + psi.im[j] ** 2) / all; }
+  return out;
+}
+// what the questions ask: the light in the first waveguide (x < −73.5 μm) or in the last one (x > 75 μm)
+export function sshLight(opt = {}) {
+  return once(`sshlight:${JSON.stringify(opt)}`, () => {
+    const g = grid(), xs = sshPositions(opt.first, opt.second), start = opt.start ?? 1, psi = gauss(g, xs[start - 1]);
+    run(psi, profile(g, xs, opt.dn ?? DN), g, Math.round((opt.z ?? SSH.z) / DZ));
+    let a = 0, b = 0; const all = sum2(psi), left = (xs[0] + xs[1]) / 2, right = (xs[xs.length - 2] + xs[xs.length - 1]) / 2;
+    for (let j = 0; j < g.N; j++) { const v = psi.re[j] ** 2 + psi.im[j] ** 2; if (g.x[j] < left) a += v; if (g.x[j] > right) b += v; }
+    return { first: a / all, last: b / all };
+  });
+}
+// the light in each of the eleven waveguides along z, for the pictures: rows[r][n] at z = r·zmax/rows
+export function sshMap(opt = {}, zmax = 40000, rows = 100) {
+  return once(`sshmap:${JSON.stringify(opt)}:${zmax}:${rows}`, () => {
+    const g = grid(), xs = sshPositions(opt.first, opt.second), psi = gauss(g, xs[(opt.start ?? 1) - 1]), per = Math.round(zmax / DZ / rows), out = [cells(g, psi, xs)];
+    run(psi, profile(g, xs, opt.dn ?? DN), g, per * rows, { each: (p, n) => { if (n % per === 0) out.push(cells(g, p, xs)); } });
+    return out;
+  });
+}
+// the state with E = 0 of the chain of two couplings: on the odd waveguides, each amplitude −weak/strong times the one before
+export const edgeRatio = () => -J(SSH.first) / J(SSH.second);
+export const edgeWeight = () => { const r2 = edgeRatio() ** 2; let s = 0; for (let m = 0; m < (SSH.n + 1) / 2; m++) s += r2 ** m; return 1 / s; };   // its part in waveguide 1

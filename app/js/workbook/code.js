@@ -801,6 +801,134 @@ for s = [15, 18]
     disp(pi/(4*z/1000))
 end`,
   },
+  bpmChain: {
+    py: `# uses guide, bpmstep from the parts before
+# 11 waveguides: distances 18, 15, 18, ...
+xs = [-82.5]
+for n in range(10):
+    gap = 18.0 if n % 2 == 0 else 15.0
+    xs.append(xs[-1] + gap)
+
+dn = 0*x
+for c in xs:
+    dn = dn + guide(c)
+
+# the beam starts in waveguide 1
+psi = np.exp(-(x - xs[0])**2/w0**2)
+for n in range(7000): # up to z = 35 mm
+    psi = bpmstep(psi, dn, 5.0)
+
+light = abs(psi)**2
+first = x < -73.5     # nearer to 1 than to 2
+print(np.sum(light[first])/np.sum(light))`,
+    m: `% uses guide.m, bpmstep.m from before
+% 11 waveguides: distances 18, 15, 18, ...
+xs = -82.5;
+for n = 1:10
+    if mod(n, 2) == 1
+        gap = 18;
+    else
+        gap = 15;
+    end
+    xs(end + 1) = xs(end) + gap;
+end
+
+dn = zeros(size(x));
+for c = xs
+    dn = dn + guide(c, x);
+end
+
+% the beam starts in waveguide 1
+psi = exp(-(x - xs(1)).^2/w0^2);
+for n = 1:7000        % up to z = 35 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+light = abs(psi).^2;
+first = x < -73.5;    % nearer to 1 than to 2
+disp(sum(light(first))/sum(light))`,
+  },
+  bpmOtherEnd: {
+    py: `# uses xs, dn from question 3
+# the beam starts in waveguide 11
+psi = np.exp(-(x - xs[10])**2/w0**2)
+for n in range(7000): # up to z = 35 mm
+    psi = bpmstep(psi, dn, 5.0)
+
+light = abs(psi)**2
+last = x > 75.0       # nearer to 11 than 10
+print(np.sum(light[last])/np.sum(light))`,
+    m: `% uses xs, dn from question 3
+% the beam starts in waveguide 11
+psi = exp(-(x - xs(11)).^2/w0^2);
+for n = 1:7000        % up to z = 35 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+light = abs(psi).^2;
+last = x > 75;        % nearer to 11 than 10
+disp(sum(light(last))/sum(light))`,
+  },
+  bpmDetuned: {
+    py: `# uses on_right from the part before
+s = 17.25
+# guide(c) has the index step 2.4e-3:
+# 2.35e-3 on the left, 2.45e-3 on the right
+dn2 = guide(-s/2)*2.35/2.4
+dn2 = dn2 + guide(s/2)*2.45/2.4
+
+psi = np.exp(-(x + s/2)**2/w0**2)
+most = 0.0
+for n in range(3200): # up to z = 16 mm
+    psi = bpmstep(psi, dn2, 5.0)
+    most = max(most, on_right(psi))
+
+print(most)`,
+    m: `% uses on_right.m from the part before
+s = 17.25;
+% guide(c, x) has the index step 2.4e-3:
+% 2.35e-3 on the left, 2.45e-3 on the right
+dn2 = guide(-s/2, x)*2.35/2.4;
+dn2 = dn2 + guide(s/2, x)*2.45/2.4;
+
+psi = exp(-(x + s/2).^2/w0^2);
+most = 0;
+for n = 1:3200        % up to z = 16 mm
+    psi = bpmstep(psi, dn2, 5, q, k0, n0);
+    most = max(most, on_right(psi, x));
+end
+disp(most)`,
+  },
+  bpmOnsite: {
+    py: `# uses xs, first from question 3
+dn = 0*x
+for n in range(11):   # xs[0] is waveguide 1
+    if n % 2 == 0:    # 1, 3, 5, ...
+        dn = dn + guide(xs[n])*2.35/2.4
+    else:             # 2, 4, 6, ...
+        dn = dn + guide(xs[n])*2.45/2.4
+
+psi = np.exp(-(x - xs[0])**2/w0**2)
+for n in range(7000): # up to z = 35 mm
+    psi = bpmstep(psi, dn, 5.0)
+
+light = abs(psi)**2
+print(np.sum(light[first])/np.sum(light))`,
+    m: `% uses xs, first from question 3
+dn = zeros(size(x));
+for n = 1:11          % xs(1) is waveguide 1
+    if mod(n, 2) == 1 % 1, 3, 5, ...
+        dn = dn + guide(xs(n), x)*2.35/2.4;
+    else              % 2, 4, 6, ...
+        dn = dn + guide(xs(n), x)*2.45/2.4;
+    end
+end
+
+psi = exp(-(x - xs(1)).^2/w0^2);
+for n = 1:7000        % up to z = 35 mm
+    psi = bpmstep(psi, dn, 5, q, k0, n0);
+end
+light = abs(psi).^2;
+disp(sum(light(first))/sum(light))`,
+  },
 };
 
 // One program is the blocks of one part, in the order of its questions. numbers: what the program prints, as keys of
@@ -814,5 +942,5 @@ export const PROGRAMS = [
   { id: 'zakcode', blocks: ['zakOverlap', 'zakFour', 'zakLoop', 'zakSwap'] },
   { id: 'onsite', blocks: ['onsiteE', 'onsiteZak', 'onsiteZak2'] },
   { id: 'aah', blocks: ['couplings', 'matrix', 'overlap', 'zak', 'zak2', 'plaquette', 'sum', 'band2'] },
-  { id: 'bpm', blocks: ['bpmGlass', 'bpmGuide', 'bpmPhase', 'bpmCoupler', 'bpmHalf', 'bpmLaw'] },
+  { id: 'bpm', blocks: ['bpmGlass', 'bpmGuide', 'bpmPhase', 'bpmCoupler', 'bpmHalf', 'bpmLaw', 'bpmChain', 'bpmOtherEnd', 'bpmDetuned', 'bpmOnsite'] },
 ];
