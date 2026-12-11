@@ -4,15 +4,19 @@
 // --only=three,chain walks these parts only (for work on one part); without it every part of parts.js is walked.
 //
 // At 1280 x 820 and at 390 x 844 (a phone), for every part:
-//   every question in its order: the picture is drawn, a wrong answer shows "Not yet." and the hint, the second wrong
-//   answer offers "Show me how" (for a question with code: Python and MATLAB, below Check, without sideways scroll),
-//   the right answer shows "Right." and moves on with Next or with Enter; a new card starts at its top; the picture of
-//   a question that is answered from it stands inside the card on a narrow screen; no console error; the page never
-//   scrolls sideways.
-// At 320 x 640 every card once more with the right answers only: the picture and no sideways scroll.
-// Then: the contents with what is done, the progress after a reload, the address of a part, never landing behind an
-// open question, Back, "Start this part again", stored answers that are no longer right, the dark theme, a browser
-// that blocks the storage, the old address steps.html, and the other pages of the app with their link to the workbook.
+//   every question in its order: the picture is drawn, the buttons Back, Skip and Check stand in one row, a wrong
+//   answer shows "Not yet." and the hint, the second wrong answer offers "Show me how" (for a question with code:
+//   Python and MATLAB, below Check, without sideways scroll), the right answer shows "Right." and moves on with Next
+//   (in place of Skip) or with Enter; a new card starts at its top; the picture of a question that is answered from
+//   it stands inside the card on a narrow screen; no console error; the page never scrolls sideways.
+// At 320 x 640 every card once more with the right answers only: the picture, the row of buttons and no sideways
+// scroll.
+// At 1280 x 820 and at 320 x 640 every part once more from its first card to its last with Skip, without one answer.
+// Then: the contents with what is done, the progress after a reload, the address of a part, Back, "Start this part
+// again", stored answers that are no longer right, Skip (a question that is passed stays open, the page stays at its
+// card after a reload, the last card names the open questions and leads to the first of them), the dark theme, a
+// browser that blocks the storage, the old address steps.html, and the other pages of the app with their link to the
+// workbook.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
@@ -77,6 +81,8 @@ async function walk(browser, PARTS, width, height, label, full) {
       if (q.look) report((await page.evaluate(() => document.querySelector('.step-card .step-pic') !== null)) === (width <= 1080), `${name}: answered from the picture, so on a narrow screen the picture stands inside the card`);
       else report(await page.evaluate(() => document.querySelector('.step-card .step-pic') === null), `${name}: the picture stands outside the card`);
       report(await page.evaluate(() => window.scrollY) === 0, `${name}: the new card starts at its top`);
+      report(await page.$('#skip') !== null && await page.$('#next') === null, `${name}: an open question has Skip and no Next`);
+      report(await page.evaluate(() => new Set([...document.querySelectorAll('.step-nav button')].map((b) => Math.round(b.getBoundingClientRect().top))).size) === 1, `${name}: its buttons (Back, Skip, Check) stand in one row`);
       report(await overflow(page) <= 0, `${name}: no sideways scroll`, String(await overflow(page)));
       { const cut = await page.evaluate(() => [...document.querySelectorAll('.step-formula, .step-eq')].map((e) => e.scrollWidth - e.clientWidth).filter((d) => d > 1)); report(cut.length === 0, `${name}: every formula fits into its box`, cut.join(', ')); }
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}_${part.id}_${n + 1}q.png`), fullPage: width < 600 });
@@ -104,17 +110,45 @@ async function walk(browser, PARTS, width, height, label, full) {
       else { await page.fill('#f0', q.right[0]); if (q.right[1] !== undefined) await page.fill('#f1', q.right[1]); await page.press('#f0', 'Enter'); }
       const m2 = await text(page, '#msg');
       report(m2.startsWith('Right.') && m2.length > 12, `${name}: the right answer`, m2.slice(0, 80));
+      report(await page.$('#skip') === null && await page.$('#next') !== null, `${name}: after the right answer Next stands in place of Skip`);
       report(await inked(page) > 500 && await overflow(page) <= 0, `${name}: picture and width after the answer`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}_${part.id}_${n + 1}b.png`), fullPage: width < 600 });
       if (n % 2 && q.type !== 'choice') await page.press('#f0', 'Enter'); else await page.click('#next');
     }
     if (await page.$('#again') === null && await page.$('#next') !== null) await page.click('#next');      // a card to read before the end
-    report(await page.$('#again') !== null, `${tag}: the last card`);
+    report(await page.$('#again') !== null && await overflow(page) <= 0, `${tag}: the last card, without sideways scroll`, String(await overflow(page)));
     report((await text(page, '#parts a.active')).includes('✓'), `${tag}: the finished part has a tick`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${label}_${part.id}_end.png`), fullPage: width < 600 });
   }
   report(errors.length === 0, `${label}: no console error`, errors.join(' | '));
   return { ctx, page, errors };
+}
+
+// Every part from its first card to its last with Skip, without one answer: no card needs the answer of a question
+// before it.
+async function skipWalk(browser, PARTS, width, height, label) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage(), errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${BASE}/workbook.html`); await page.waitForSelector('.toc-part');
+  for (const part of PARTS) {
+    await openPart(page, part.id);
+    let cards = 0, drawn = 0, wide = 0, asked = 0;
+    for (; cards < 40 && await page.$('#again') === null; cards++) {
+      if (await inked(page) > 500) drawn++;
+      if (await overflow(page) > 0) wide++;
+      const open = await page.$('#skip') !== null; if (open) asked++;
+      await page.click(open ? '#skip' : '#next');
+    }
+    report(drawn === cards && wide === 0 && asked === part.steps.length, `${label} ${part.id}: every card on the way has its picture, and every question has Skip`, `${drawn} of ${cards} cards drawn, ${asked} of ${part.steps.length} questions, ${wide} too wide`);
+    report((await text(page, '#card h2')) === 'The end of this part' && (await text(page, '.step-open b')) === `All ${part.steps.length} questions are still open.` && await inked(page) > 500 && await overflow(page) <= 0, `${label} ${part.id}: the last card says that all questions are open`, await text(page, '.step-open'));
+    await page.click('#toopen');
+    report((await text(page, '.step-count')) === `Question 1 of ${part.steps.length}` && await page.$('#skip') !== null, `${label} ${part.id}: its button leads to question 1`);
+  }
+  await page.goto(`${BASE}/workbook.html#contents`); await page.waitForSelector('.toc-part');
+  report(await page.evaluate((ps) => ps.every(([id, n]) => { const a = document.querySelector(`.toc-part[href="#${id}"]`); return !a.classList.contains('done') && a.querySelector('.toc-meta').textContent === `${n} questions`; }), PARTS.map((p) => [p.id, p.steps.length])), `${label}: after skipping everything the contents show no part as done or begun`);
+  report(errors.length === 0, `${label}: no console error`, errors.join(' | '));
+  await ctx.close();
 }
 
 (async () => {
@@ -147,12 +181,30 @@ async function walk(browser, PARTS, width, height, label, full) {
   await page.evaluate((id) => { const o = JSON.parse(localStorage.getItem('qsl-workbook-v2')); const keys = Object.keys(o.solved[id]); o.solved[id][keys[0]] = ['999', '999']; localStorage.setItem('qsl-workbook-v2', JSON.stringify(o)); }, first.id);
   await page.reload(); await page.waitForSelector('.toc-part');          // read the storage first: a change of the part would write the old state back
   report(await page.evaluate((id) => !document.querySelector(`.toc-part[href="#${id}"]`).classList.contains('done'), first.id), 'a stored wrong answer is not shown as right: the part is open again');
-  await openPart(page, first.id); await page.waitForSelector('.step-count');
-  report((await text(page, '.step-count')) === `Question 1 of ${nq(first)}` && (await page.$('#check') !== null || await page.$('.step-choice') !== null), 'the part opens at the first open question, not behind it');
-  // never behind an open question: the stored place is beyond the first open question
-  await page.evaluate((id) => { const o = JSON.parse(localStorage.getItem('qsl-workbook-v2')); o.pos[id] = 5; localStorage.setItem('qsl-workbook-v2', JSON.stringify(o)); }, last.id);
-  await page.reload(); await page.waitForSelector('#card'); await openPart(page, last.id); await page.waitForSelector('.step-count');
-  report((await text(page, '.step-count')) === `Question 1 of ${nq(last)}`, 'a stored place behind an open question is not used: the first open question is shown');
+  await openPart(page, first.id); await page.waitForSelector('#again');     // the part opens where it was left: at its last card
+  report((await text(page, '#card h2')) === 'The end of this part' && (await text(page, '.step-open b')) === 'Question 1 is still open.', 'the last card of a part with an open question says which one', await text(page, '.step-open'));
+  await page.click('#toopen');
+  report((await text(page, '.step-count')) === `Question 1 of ${nq(first)}` && (await page.$('#check') !== null || await page.$('.step-choice') !== null), 'its button leads to the open question');
+  // Skip: a question can be passed without an answer. It stays open, and the page stays at its card after a reload.
+  const toQuestion = async () => { for (let n = 0; n < 5 && await page.$('.step-count') === null; n++) await page.click('#next'); };
+  const skipToEnd = async () => { for (let n = 0; n < 40 && await page.$('#again') === null; n++) await page.click(await page.$('#skip') !== null ? '#skip' : '#next'); };
+  await openPart(page, last.id); await toQuestion();                          // emptied above: its first question
+  report((await text(page, '.step-count')) === `Question 1 of ${nq(last)}` && await page.$('#skip') !== null, 'an open question has the button Skip');
+  await page.click('#skip'); await toQuestion();
+  report((await text(page, '.step-count')) === `Question 2 of ${nq(last)}` && await page.$('#next') === null, 'Skip leads to the next card, and the question there is open');
+  await page.reload(); await page.waitForSelector('.step-count');
+  report((await text(page, '.step-count')) === `Question 2 of ${nq(last)}`, 'after a reload the page is at the same card, behind the open question');
+  await page.click('#back'); if (await page.$('.step-count') === null) await page.click('#back');
+  report((await text(page, '.step-count')) === `Question 1 of ${nq(last)}` && await page.$('#skip') !== null && (await text(page, '#msg')) === '', 'Back: the skipped question is open, without a message');
+  await skipToEnd();                                                         // to the last card without one answer
+  report((await text(page, '#card h2')) === 'The end of this part' && (await text(page, '.step-open b')) === `All ${nq(last)} questions are still open.` && (await text(page, '#toopen')) === 'Go to question 1', 'the last card after skipping every question: all are open, with the way to question 1', await text(page, '.step-open'));
+  report(await inked(page) > 500 && await overflow(page) <= 0 && !(await text(page, '#parts a.active')).includes('✓'), 'that card has its picture, and the part has no tick');
+  await page.click('#toopen'); await answer(page, last.steps[0], 'right');
+  report((await text(page, '#msg')).startsWith('Right.') && await page.$('#skip') === null && await page.$('#next') !== null, 'a skipped question can be answered later');
+  await skipToEnd();
+  report((await text(page, '.step-open b')) === `Questions 2 to ${nq(last)} are still open.` && (await text(page, '#toopen')) === 'Go to question 2', 'the last card then names the questions that are left', await text(page, '.step-open'));
+  await page.goto(`${BASE}/workbook.html#contents`); await page.waitForSelector('.toc-part');
+  report((await text(page, `.toc-part[href="#${last.id}"] .toc-meta`)) === `1 of ${nq(last)}`, 'the contents count the answered questions of a part with skipped ones');
   // unreadable storage
   await page.evaluate(() => localStorage.setItem('qsl-workbook-v2', '{"part":"nowhere","pos":7,"solved":[1,2]'));
   await page.goto(`${BASE}/workbook.html`); await page.reload(); await page.waitForSelector('.toc-part');
@@ -170,6 +222,8 @@ async function walk(browser, PARTS, width, height, label, full) {
 
   await walk(browser, PARTS, 390, 844, 'phone', true);
   await walk(browser, PARTS, 320, 640, 'narrow', false);          // every card again at the smallest width
+  await skipWalk(browser, PARTS, 1280, 820, 'skip');              // every part without one answer
+  await skipWalk(browser, PARTS, 320, 640, 'skip narrow');
 
   // a browser that blocks the storage
   const blocked = await browser.newContext({ viewport: { width: 1280, height: 820 } });

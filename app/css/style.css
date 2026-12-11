@@ -325,9 +325,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
 .step-how { font: 400 17px/1.6 var(--font-math); margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--line); color: var(--fg-2); }
 .step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
 .step-nav .btn { font-size: 15.5px; padding: 8px 16px; border-radius: 9px; white-space: nowrap; }
-.step-nav #nextpart { margin-left: auto; }
+.step-nav #nextpart { margin-left: auto; max-width: 100%; white-space: normal; text-align: center; text-wrap: balance; }      /* a long title breaks into two lines on a phone */
 .step-nav .btn.link { border-color: transparent; background: transparent; color: var(--fg-2); padding-left: 0; }
 .step-nav .grow { flex: 1; }
+/* the last card of a part, when questions were skipped: which ones, and the way to the first of them */
+.step-open { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 16.5px; line-height: 1.5; margin: 0 0 14px; padding: 10px 14px; background: var(--surface-2); border-radius: 10px; }
+.step-open b { font-weight: 600; }
+.step-open .btn { font-size: 15px; padding: 6px 14px; border-radius: 9px; white-space: nowrap; }
 .step-pic { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 12px; position: sticky; top: 16px; }
 .step-pic canvas { display: block; width: 100%; height: 400px; }
 .step-pic figcaption { font-size: 13.5px; color: var(--fg-2); padding: 4px 8px 0; min-height: 1.5em; }
@@ -383,4 +387,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
   .step-ask { flex-wrap: nowrap; gap: 7px; font-size: 19px; }
   .step-ask span { min-width: 0; }
   .step-ask input { flex: 0 1 6.2em; min-width: 3.2em; width: auto; font-size: 18px; }
+}
+/* the smallest phones: Back, Skip and Check stay in one row */
+@media (max-width: 340px) {
+  .step-nav { gap: 8px; }
+  .step-nav .btn { padding: 8px 12px; }
 }

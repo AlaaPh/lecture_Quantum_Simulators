@@ -67,7 +67,10 @@ the same picture with more guides.
 **Workbook** (`app/workbook.html`): the student does the calculations of all exercises. One small question is on
 the screen at a time, with one picture. Every answer is checked at once; a wrong answer gets a hint, and after two
 wrong tries the worked answer can be shown. A right number with too few decimals is told as such and is no wrong try;
-the usual mistakes (a wrong index, a missing complex conjugate, a loop that is not closed, …) get their own hint. The first card lists the parts, grouped by exercise, with what is done.
+the usual mistakes (a wrong index, a missing complex conjugate, a loop that is not closed, …) get their own hint.
+A question can be passed with **Skip**: it stays open, the part opens again at the card where it was left, and the
+last card of the part names the questions that are still open and leads to the first of them. The first card lists
+the parts, grouped by exercise, with what is done.
 Sixteen parts:
 
 *Exercise 1*

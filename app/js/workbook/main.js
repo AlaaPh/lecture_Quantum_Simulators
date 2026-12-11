@@ -10,6 +10,7 @@
 // be functions: they are evaluated when needed. mod: 2 compares a phase in units of π up to a full turn.
 // look: true marks a question that is answered from the picture: on a narrow screen the picture then stands inside
 // the card, between the text and the buttons.
+// A question can be passed with Skip: it stays open, and the last card of the part names the questions that are open.
 import { Canvas2D } from '../lecture1/panels.js';
 import { colors, invalidateTheme } from '../theme.js';
 import { judge, val } from './judge.js';
@@ -41,6 +42,17 @@ const part = () => PARTS.find((p) => p.id === st.part);
 const isSolved = (p, n) => p.steps[n].type === 'info' || Object.prototype.hasOwnProperty.call(st.solved[p.id], n);
 const allSolved = (p) => p.steps.every((s, n) => isSolved(p, n));
 const solvedCount = (p) => p.steps.filter((s, n) => s.type !== 'info' && isSolved(p, n)).length;
+const numberOf = (p, n) => p.steps.slice(0, n + 1).filter((s) => s.type !== 'info').length;      // step n is question number …
+const openSteps = (p) => p.steps.map((s, n) => n).filter((n) => !isSolved(p, n));               // the questions without an answer
+// "Question 2 is still open." "Questions 2, 3 and 7 are still open." Three or more in a row: "Questions 2 to 5 and 7 …"
+function openText(p, open) {
+  const nums = open.map((n) => numberOf(p, n)), runs = [];
+  if (nums.length === questions(p)) return `All ${nums.length} questions are still open.`;
+  if (nums.length === 1) return `Question ${nums[0]} is still open.`;
+  for (const n of nums) { const last = runs[runs.length - 1]; if (last && n === last[1] + 1) last[1] = n; else runs.push([n, n]); }
+  const words = runs.flatMap(([a, b]) => (b - a >= 2 ? [`${a} to ${b}`] : b > a ? [a, b] : [a]));
+  return `Questions ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]} are still open.`;
+}
 
 // ---------- the picture ----------
 const panel = new Canvas2D($('pic')), figure = document.querySelector('.step-pic'), frame = document.querySelector('.steps-main');
@@ -80,11 +92,14 @@ function putHow(focusLang) {
 }
 function show(n) {
   const p = part(); st.pos[p.id] = Math.max(0, Math.min(p.steps.length - 1, n)); tries = 0; howShown = false; save();
-  const i = st.pos[p.id], s = p.steps[i], done = isSolved(p, i), vals = st.solved[p.id][i] || [], qn = p.steps.slice(0, i + 1).filter((x) => x.type !== 'info').length;
+  const i = st.pos[p.id], s = p.steps[i], done = isSolved(p, i), vals = st.solved[p.id][i] || [], qn = numberOf(p, i);
+  const open = s.end ? openSteps(p) : [];                            // on the last card: the questions that were skipped
   const input = (id, label, v) => `<input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(label)}"${s.ph ? ` placeholder="${esc(s.ph)}"` : ''} value="${esc(v || '')}">`;
   let html = '';
   if (s.type === 'info') {
-    html += `<h2>${s.title}</h2>${s.html}<div class="step-nav">${i > 0 ? '<button class="btn link" id="back" type="button">← Back</button>' : ''}<span class="grow"></span>`;
+    html += `<h2>${open.length ? 'The end of this part' : s.title}</h2>`;
+    if (open.length) html += `<p class="step-open"><b>${openText(p, open)}</b><button class="btn" id="toopen" type="button">Go to question ${numberOf(p, open[0])}</button></p>`;
+    html += `${s.html}<div class="step-nav">${i > 0 ? '<button class="btn link" id="back" type="button">← Back</button>' : ''}<span class="grow"></span>`;
     const after = PARTS[PARTS.indexOf(p) + 1];
     if (s.end) html += `<button class="btn" id="again" type="button">Start this part again</button><button class="btn primary" id="nextpart" type="button">${after ? `Next part: ${after.title}` : 'All parts'} →</button>`;
     else html += `<button class="btn primary" id="next" type="button">${s.button || 'Next'} →</button>`;
@@ -100,6 +115,7 @@ function show(n) {
     if (s.type === 'choice') html += `<div class="step-choice">${s.options.map((o) => `<button type="button" data-v="${o}" class="${done && o === s.ref ? 'ok' : ''}">${o}</button>`).join('')}</div>`;
     html += `<p class="step-msg${done ? ' ok' : ''}" id="msg">${done ? `<b>Right.</b> ${val(s.after)}` : ''}</p><div id="how"></div>`;
     html += '<div class="step-nav"><button class="btn link" id="back" type="button">← Back</button><span class="grow"></span>';
+    if (!done) html += '<button class="btn" id="skip" type="button">Skip →</button>';       // move on without an answer: the question stays open
     if (s.type !== 'choice' && !done) html += '<button class="btn primary" id="check" type="button">Check</button>';
     if (done) html += '<button class="btn primary" id="next" type="button">Next →</button>';
     html += '</div><div id="howbox"></div>';
@@ -108,7 +124,8 @@ function show(n) {
   card.innerHTML = html;
   placePicture();
   const on = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', fn); };
-  on('back', () => show(i - 1)); on('next', () => show(i + 1)); on('check', check);
+  on('back', () => show(i - 1)); on('next', () => show(i + 1)); on('skip', () => show(i + 1)); on('check', check);
+  on('toopen', () => show(open[0]));
   on('again', () => { st.solved[p.id] = {}; show(0); chips(); });
   on('nextpart', () => { const after = PARTS[PARTS.indexOf(p) + 1]; setPart(after ? after.id : HOME); });
   card.querySelectorAll('.step-ask input').forEach((inp) => {
@@ -153,7 +170,7 @@ function showContents() {
   if (figure.parentElement !== frame) frame.appendChild(figure);
   frame.classList.add('home');
   const row = (p) => { const n = questions(p), k = solvedCount(p); return `<a class="toc-part${k === n ? ' done' : ''}" href="#${p.id}"><span class="toc-title">${p.title}</span><span class="toc-meta">${k === n ? '✓ done' : k ? `${k} of ${n}` : `${n} questions`}</span></a>`; };
-  card.innerHTML = `<h2>Workbook</h2><p class="step-text">Small questions, one on the screen at a time. Every answer is checked at once. A wrong answer gets a hint; after two wrong answers you can open the worked answer. Choose a part.</p>${GROUPS.map((g) => `<section class="toc-group"><h3><b>${g.title}</b> · ${g.about}${g.demo ? ` <a class="toc-demo" href="${g.demo}">interactive page</a>` : ''}</h3>${g.parts.map(row).join('')}</section>`).join('')}`;
+  card.innerHTML = `<h2>Workbook</h2><p class="step-text">Small questions, one on the screen at a time. Every answer is checked at once. A wrong answer gets a hint; after two wrong answers you can open the worked answer. You can skip a question and come back to it later. Choose a part.</p>${GROUPS.map((g) => `<section class="toc-group"><h3><b>${g.title}</b> · ${g.about}${g.demo ? ` <a class="toc-demo" href="${g.demo}">interactive page</a>` : ''}</h3>${g.parts.map(row).join('')}</section>`).join('')}`;
   chips(); document.title = 'Quantum Simulators Workbook';
   if (location.hash && location.hash !== `#${HOME}`) history.replaceState(null, '', `#${HOME}`);
   window.scrollTo(0, 0);
@@ -167,9 +184,8 @@ function setPart(id) {
   if (id === HOME || id === '') return showContents();
   if (!PARTS.some((p) => p.id === id)) return showContents();
   st.part = id; const p = part(); frame.classList.remove('home');
-  const open = p.steps.findIndex((x, k) => !isSolved(p, k)), i = open >= 0 ? Math.min(st.pos[id], open) : st.pos[id];      // never land behind an open question
   if (location.hash !== `#${id}`) history.replaceState(null, '', `#${id}`);
-  chips(); show(i);
+  chips(); show(st.pos[id]);                                         // the card where the part was left; a skipped question stays open
   document.title = `Quantum Simulators Workbook: ${p.title}`;
 }
 window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== st.part) setPart(id); });
