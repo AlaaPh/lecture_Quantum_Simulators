@@ -10,6 +10,7 @@ intuition behind them.
 |---|---|
 | `source/` | Source documents. `Coding_sessions_v1_annotated.pdf` is the task sheet with the reviewer's notes, `LectureNotes.md` the conventions of lectures VL1–VL8 that the exercises follow. |
 | `app/` | **Quantum Simulators Lab**, a static web app (no build step). Open `app/index.html` through any static server. |
+| `notes/` | Notes for the students as LaTeX. `exercise5_bpm.tex` is the handout of the beam propagation session; its PDF and its two code files are in `app/notes/`, where the workbook links to them. |
 | `tools/` | Helper scripts (`make_artifact.py` builds the preview version of the app) and the tests of the workbook: `workbook_numbers.json` holds its reference numbers (`workbook_reference.py` computes those of Exercises 1 to 3, `bpm_reference.py` and `bpm2_reference.py` those of Exercise 5), `test_workbook.mjs` compares the page with them and tests every question, `check_workbook.cjs` drives the page in a browser, `test_code_hints.sh` runs the code shown as worked answers. |
 
 ## The app
@@ -284,3 +285,20 @@ python3 tools/workbook_reference.py   # writes the numbers of Exercises 1 to 3 a
 python3 tools/bpm_reference.py        # writes the numbers of Exercise 5 again (numpy)
 python3 tools/bpm2_reference.py       # the same for the round waveguides (numpy, about half a minute)
 ```
+
+**Notes for the students.** `notes/exercise5_bpm.tex` is a four-page handout for the session on beam propagation
+(part "A coupler of round waveguides"): how to start, the model and its numbers, one step of the program, the nine
+tasks, code to start from in Python and MATLAB with three places left open, the usual mistakes, and further tasks.
+The workbook links to the PDF from its contents and from the first card of that part, where the two listings are
+also offered as files (`app/notes/bpm_start.py`, `bpm_start.m`).
+
+```bash
+python3 tools/test_notes.py           # the two listings as printed and with the open places filled in (Python, Octave)
+python3 tools/test_notes.py --write   # the same, and writes the two code files and the picture of the first run
+bash tools/make_notes.sh              # notes/exercise5_bpm.tex -> app/notes/exercise5_bpm.pdf (pdflatex, twice)
+```
+
+The test takes the listings out of the LaTeX source, so what is printed is what is tested: both run as they are,
+and with the three marked places filled in they give the numbers of the workbook (29 points, 0.246, 0.496, 0.210,
+5.17 mm, J = 0.152 mm⁻¹). It needs numpy and matplotlib; the MATLAB lines run in Octave, without their six drawing
+commands where Octave has no graphics. The same source always gives the same PDF file.

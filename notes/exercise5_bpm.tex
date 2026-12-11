@@ -1,0 +1,468 @@
+% Notes for the students: the coding session on beam propagation (Exercise 5 of the workbook, task 10 of the sheet).
+% Build:  bash tools/make_notes.sh     (pdflatex, twice; writes app/notes/exercise5_bpm.pdf)
+% Test:   python3 tools/test_notes.py  (runs the two listings as printed and with the marked places filled in, compares
+%         with the numbers of the workbook, and writes the listings as app/notes/bpm_start.py and bpm_start.m)
+% The numbers are those of the workbook's part "A coupler of round waveguides" (app/js/workbook/round.js, bpm2.js).
+\documentclass[a4paper,10pt]{article}
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=-1   % the same source gives the same file
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,left=19mm,right=19mm,top=19mm,bottom=20mm,headheight=20pt,headsep=5mm,footskip=9mm]{geometry}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{qrcode}
+\usepackage[colorlinks=true,urlcolor=accent,linkcolor=ink,citecolor=ink,pdftitle={Beam propagation: a coupler of two round waveguides},pdfsubject={Quantum Simulators, coding session, Exercise 5},pdfauthor={},pdfkeywords={beam propagation, waveguide coupler, split step}]{hyperref}
+
+% ---------- colours: those of the workbook ----------
+\definecolor{ink}{HTML}{151A22}
+\definecolor{ink2}{HTML}{56606E}
+\definecolor{line}{HTML}{D3D9E1}
+\definecolor{gridline}{HTML}{E6EAEF}
+\definecolor{surface2}{HTML}{EDF1F6}
+\definecolor{accent}{HTML}{2A78D6}
+\definecolor{beam}{HTML}{EB6834}
+\color{ink}
+
+% ---------- units and numbers ----------
+\sisetup{detect-all=false,per-mode=power,range-phrase={ to },range-units=single,list-units=single,output-decimal-marker={.}}
+\newcommand{\um}{\si{\micro\metre}}
+\newcommand{\dn}{\Delta n}
+\newcommand{\dno}{\Delta n_0}
+\newcommand{\ko}{k_0}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ---------- layout ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 1pt}
+\linespread{1.04}
+\titleformat{\section}{\sffamily\bfseries\large\color{ink}}{\textcolor{accent}{\thesection}}{0.6em}{}
+\titlespacing*{\section}{0pt}{11pt plus 2pt minus 2pt}{3pt}
+\setlist{leftmargin=1.5em,itemsep=1.5pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+\captionsetup{font={small,sf},labelfont=bf,labelsep=period,skip=5pt,justification=justified,singlelinecheck=false,hypcap=false}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\small\color{ink2}Quantum Simulators \textperiodcentered{} coding session}
+\fancyhead[R]{\sffamily\small\color{ink2}Exercise 5: beam propagation}
+\fancyfoot[C]{\sffamily\small\color{ink2}\thepage}
+
+% ---------- code ----------
+\lstdefinestyle{notes}{basicstyle=\ttfamily\fontsize{8.1}{10.1}\selectfont\color{ink},columns=fullflexible,keepspaces=true,
+  showstringspaces=false,upquote=true,commentstyle=\color{ink2},backgroundcolor=\color{surface2},frame=single,rulecolor=\color{surface2},
+  framesep=5pt,xleftmargin=6pt,xrightmargin=6pt,aboveskip=3pt,belowskip=2pt,breaklines=false}
+\lstdefinestyle{py}{style=notes,language=Python,keywordstyle=\color{ink},stringstyle=\color{ink}}
+\lstdefinestyle{m}{style=notes,language=Matlab,keywordstyle=\color{ink},stringstyle=\color{ink},morecomment=[l]\%}
+\lstdefinestyle{inl}{basicstyle=\ttfamily\color{ink},columns=fullflexible,keepspaces=true,upquote=true,showstringspaces=false}
+\newcommand{\cc}{\lstinline[style=inl]}
+\newcommand{\site}{https://alaaph.github.io/lecture_Quantum_Simulators}
+
+% ---------- boxes ----------
+\newtcolorbox{goalbox}{enhanced,colback=surface2,colframe=surface2,boxrule=0pt,arc=3pt,left=9pt,right=9pt,top=7pt,bottom=7pt,before skip=6pt,after skip=8pt}
+\newtcolorbox{morebox}{enhanced,colback=white,colframe=line,boxrule=0.6pt,arc=3pt,left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=6pt,after skip=6pt}
+
+\begin{document}
+
+{\sffamily\bfseries\LARGE Beam propagation: a coupler of two round waveguides\par}
+\vspace{2pt}
+{\sffamily\color{ink2}Notes for the coding session \textperiodcentered{} Exercise~5 of the workbook \textperiodcentered{} task~10 of the task sheet\par}
+\vspace{3pt}
+
+\begin{goalbox}
+\textbf{What you do today.} You write a small program that sends light through a piece of glass with two
+waveguides in it. You build the refractive index of the glass as a grid of numbers. You let a beam travel through it
+step by step. You look at the field, and you measure the coupling $J$ between the two waveguides. It is the $J$ that
+stood next to the diagonal of the matrix $H$ in the exercises before. Here it comes out of the wave equation.
+\end{goalbox}
+
+\section{How to start}
+
+\begin{minipage}[t]{0.80\textwidth}
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.6em,itemsep=3pt]
+  \item Open the workbook and choose \emph{Exercise~5}, part \emph{A coupler of round waveguides}:\\
+        \href{https://alaaph.github.io/lecture_Quantum_Simulators/workbook.html\#round}{\code{alaaph.github.io/lecture\_Quantum\_Simulators/workbook.html\#round}}
+  \item Open Python (with \code{numpy} and \code{matplotlib}) or MATLAB next to it. One file is enough. You add to it
+        from question to question.
+  \item Type in the code of Section~\ref{sec:code}, or load it as a file from the first card of the workbook's part.
+        Run it. You see the beam at the start (Figure~\ref{fig:start}). Then go through the tasks of
+        Section~\ref{sec:tasks}. They are the nine questions of the workbook, in the same order.
+  \item For each question: calculate the number with your program, type it into the workbook and press
+        \emph{Check}. A wrong number gets a hint. After two wrong tries, \emph{Show me how} shows a worked answer with
+        code in Python and in MATLAB. With \emph{Skip} you go on and come back later.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.17\textwidth}
+  \vspace{2pt}\raggedleft
+  \qrcode[height=2.55cm]{https://alaaph.github.io/lecture_Quantum_Simulators/workbook.html#round}\\[2pt]
+  {\sffamily\scriptsize\color{ink2}the workbook, this part}
+\end{minipage}
+
+\smallskip
+If the Fourier transform in a program is new to you, do the parts \emph{A beam in glass} and \emph{A waveguide} of
+Exercise~5 first. They use the same step with one direction across the glass, $x$ only.
+
+\section{The model}
+
+The sample is a block of glass with the refractive index $n_0$. The light travels along $z$. A waveguide is a thin line
+along $z$ in which the index is a little higher, $n_0 + \dn$. Across the sample there are two directions, $x$ and $y$
+(Figure~\ref{fig:sample}). The light is described by a complex function $\psi(x, y, z)$, and $|\psi|^2$ is its
+brightness. For light that travels almost along $z$, the wave equation becomes the paraxial equation of the lecture:
+\begin{equation}
+  i\,\frac{\partial \psi}{\partial z}
+  \;=\; -\frac{1}{2\ko}\left(\frac{\partial^2 \psi}{\partial x^2} + \frac{\partial^2 \psi}{\partial y^2}\right)
+  \;-\; \frac{\ko}{n_0}\,\dn(x, y)\,\psi ,
+  \qquad \ko = \frac{2\pi n_0}{\lambda} .
+  \label{eq:wave}
+\end{equation}
+It has the form of the Schr\"odinger equation for a particle in two dimensions. The distance $z$ takes the place of
+the time, and $-(\ko/n_0)\,\dn$ takes the place of the potential. A waveguide is a potential well, and the light that
+it holds is its bound state, the \emph{mode}. Two waveguides side by side are two wells. The tail of one mode reaches
+the other well, so the light goes back and forth between them: this is the coupling $J$.
+
+\begin{center}
+\hspace*{2mm}%
+\begin{tikzpicture}[x=1cm,y=1cm,baseline=(current bounding box.center),line cap=round,line join=round,font=\sffamily\footnotesize]
+  \def\ddx{2.35}\def\ddy{1.25}
+  \def\W{3.5}\def\H{2.0}
+  % the three faces that you see
+  \fill[surface2] (0,0) rectangle (\W,\H);
+  \fill[surface2!50] (0,\H) -- (\ddx,\H+\ddy) -- (\W+\ddx,\H+\ddy) -- (\W,\H) -- cycle;
+  \fill[gridline] (\W,0) -- (\W+\ddx,\ddy) -- (\W+\ddx,\H+\ddy) -- (\W,\H) -- cycle;
+  % the two waveguides along z, seen through the glass
+  \foreach \cx in {1.25,2.25} {\draw[accent!50,line width=2.4pt,line cap=butt] (\cx,1.0) -- (\cx+\ddx,1.0+\ddy);}
+  % the edges
+  \draw[ink,line width=0.7pt] (0,0) rectangle (\W,\H);
+  \draw[ink,line width=0.7pt] (0,\H) -- (\ddx,\H+\ddy) -- (\W+\ddx,\H+\ddy) -- (\W,\H);
+  \draw[ink,line width=0.7pt] (\W,0) -- (\W+\ddx,\ddy) -- (\W+\ddx,\H+\ddy);
+  % the ends of the waveguides on the front face
+  \foreach \cx in {1.25,2.25} {\fill[accent] (\cx,1.0) circle (0.095);}
+  % the beam, in front of the glass
+  \draw[beam,line width=1.3pt,-{Stealth[length=6pt,width=5pt]}] (1.25-0.66*\ddx,1.0-0.66*\ddy) -- (1.25-0.07*\ddx,1.0-0.07*\ddy);
+  \node[anchor=east,text=ink,align=right,inner sep=2pt] at (1.25-0.66*\ddx,1.0-0.66*\ddy) {light,\\$\lambda = \SI{1.03}{\micro\metre}$};
+  % labels
+  \draw[ink,line width=0.5pt,{Stealth[length=3pt,width=3pt]}-{Stealth[length=3pt,width=3pt]}] (1.25,0.62) -- (2.25,0.62);
+  \node[text=ink,anchor=north,inner sep=2pt] at (1.75,0.60) {$s$};
+  \node[text=ink2,anchor=north west,inner sep=3.5pt] at (0,\H) {glass, $n_0$};
+  \node[text=ink2,anchor=north west,inner sep=1pt] at (\W+0.5*\ddx+0.10,0.5*\ddy-0.10) {a few mm};
+  % axes
+  \begin{scope}[shift={(-1.45,2.25)}]
+    \draw[ink,line width=0.6pt,-{Stealth[length=4pt,width=3.5pt]}] (0,0) -- (0.62,0) node[anchor=west,inner sep=1.5pt] {$x$};
+    \draw[ink,line width=0.6pt,-{Stealth[length=4pt,width=3.5pt]}] (0,0) -- (0,0.62) node[anchor=south,inner sep=1.5pt] {$y$};
+    \draw[ink,line width=0.6pt,-{Stealth[length=4pt,width=3.5pt]}] (0,0) -- (0.50,0.266) node[anchor=south west,inner sep=1pt] {$z$};
+  \end{scope}
+\end{tikzpicture}%
+\hfill
+\begin{tikzpicture}[x=0.074cm,y=0.074cm,baseline=(current bounding box.center),font=\sffamily\footnotesize]
+  % the plane of x and y: 64 x 64 grid points, one square of 1 um around each point
+  \foreach \k in {-32,-24,...,24} {
+    \draw[gridline,line width=0.4pt] (\k-0.5,-32.5) -- (\k-0.5,31.5);
+    \draw[gridline,line width=0.4pt] (-32.5,\k-0.5) -- (31.5,\k-0.5);
+  }
+  % the two waveguides: the grid points with (x - cx)^2 + y^2 <= r^2, r = 3
+  \foreach \cx in {-8,8} {
+    \foreach \i in {-3,...,3} {
+      \foreach \j in {-3,...,3} {
+        \pgfmathtruncatemacro{\inside}{(\i*\i+\j*\j) <= 9 ? 1 : 0}
+        \ifnum\inside=1 \fill[accent] (\cx+\i-0.5,\j-0.5) rectangle (\cx+\i+0.5,\j+0.5);\fi
+      }
+    }
+  }
+  % the border between the two halves (the column x = 0 is in the right half) and the beam at the start
+  \draw[ink2,line width=0.5pt,dash pattern=on 2.2pt off 1.8pt] (-0.5,-32.5) -- (-0.5,31.5);
+  \draw[beam,line width=0.9pt,dash pattern=on 3pt off 2pt] (-8,0) circle (5);
+  \draw[ink,line width=0.7pt] (-32.5,-32.5) rectangle (31.5,31.5);
+  % ticks
+  \foreach \v in {-32,-16,0,16} {
+    \draw[ink,line width=0.5pt] (\v,-32.5) -- (\v,-33.7) node[anchor=north,inner sep=1.5pt,text=ink2] {$\v$};
+    \draw[ink,line width=0.5pt] (-32.5,\v) -- (-33.7,\v) node[anchor=east,inner sep=1.5pt,text=ink2] {$\v$};
+  }
+  \draw[ink,line width=0.5pt] (31,-32.5) -- (31,-33.7) node[anchor=north,inner sep=1.5pt,text=ink2] {$31$};
+  \draw[ink,line width=0.5pt] (-32.5,31) -- (-33.7,31) node[anchor=east,inner sep=1.5pt,text=ink2] {$31$};
+  \node[text=ink,anchor=north] at (-0.5,-39.4) {$x$ (\um)};
+  \node[text=ink,rotate=90,anchor=south] at (-42.5,-0.5) {$y$ (\um)};
+  % labels
+  \node[text=ink,anchor=north,inner sep=2pt] at (-8,-5.8) {left};
+  \node[text=ink,anchor=north,inner sep=2pt] at (8,-5.8) {right};
+  \draw[ink,line width=0.5pt,{Stealth[length=3pt,width=3pt]}-{Stealth[length=3pt,width=3pt]}] (-8,-14.2) -- (8,-14.2);
+  \node[text=ink,anchor=north,fill=white,inner sep=1.2pt] at (0,-15.8) {$s = \SI{16}{\micro\metre}$};
+  \node[text=ink,anchor=south,align=center,inner sep=2pt] at (11.5,4.6) {$\dn = \dno$\\[-1pt]$r = \SI{3}{\micro\metre}$};
+  \node[text=ink2,anchor=north west,inner sep=2.5pt] at (-32.5,31.5) {$\dn = 0$};
+  \node[text=ink2,anchor=south east,inner sep=2.5pt] at (31.5,-32.5) {$64 \times 64$ points};
+  \node[text=ink,anchor=south,align=center,inner sep=2pt] at (-12.5,6.0) {the beam at\\[-1pt]the start};
+  \node[text=ink2,anchor=north west,align=left,inner sep=2.5pt] at (-0.5,31.5) {right half:\\[-1pt]$x \ge 0$};
+\end{tikzpicture}%
+\hspace*{2mm}
+\captionof{figure}{Left: the sample (not to scale). Two waveguides run along $z$ through the glass, and the light goes
+into the left one. Right: the plane of $x$ and $y$ on the grid of the program. The blue squares are the grid points
+with a raised index: this picture is the matrix $\dn(x, y)$ that you build. The fine lines are \SI{8}{\micro\metre} apart.}
+\label{fig:sample}
+\end{center}
+
+\textbf{The numbers.} Use micrometres for all lengths in the program. Only $J$ at the end is given in
+\si{\per\milli\metre}.
+
+{\centering\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\sffamily\bfseries}l l@{}}
+\toprule
+Light and glass & $\lambda = \SI{1.03}{\micro\metre}$, \; $n_0 = 1.5$, \; so $\ko = 2\pi n_0/\lambda = \SI{9.15}{\per\micro\metre}$ \\
+Grid & $N = 64$ points in $x$ and in $y$, \; $dx = dy = \SI{1}{\micro\metre}$, \; $x, y = -32, -31, \dots, 31$ (in \um) \\
+One waveguide & round, radius $r = \SI{3}{\micro\metre}$: \; $\dn = \dno = 2\cdot 10^{-3}$ where $(x - c_x)^2 + (y - c_y)^2 \le r^2$, \; else $\dn = 0$ \\
+The coupler & two waveguides, centres at $x = \SI{-8}{\micro\metre}$ and $x = \SI{+8}{\micro\metre}$, $y = 0$: distance $s = \SI{16}{\micro\metre}$ \\
+Beam at $z = 0$ & $\psi(x, y) = e^{-\left((x - c_x)^2 + y^2\right)/w_0^2}$ with $w_0 = \SI{5}{\micro\metre}$, centred on a waveguide \\
+Step & $dz = \SI{5}{\micro\metre}$ \\
+\bottomrule
+\end{tabular}\par}
+
+The wavelength is that of the experiment~\cite{juergensen}. The radius and $\dno$ are round numbers chosen for this
+exercise.
+
+\section{One step of the program}
+
+In the program $\psi$ is a matrix: one complex number for each grid point. $\dn$ is a matrix of the same size. The
+program goes from $z$ to $z + dz$ in two parts (Figure~\ref{fig:step}). Each part uses the whole $dz$.
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.6em,itemsep=3pt]
+  \item \textbf{The index step.} Without the derivatives, equation~\eqref{eq:wave} only turns the phase of $\psi$ at
+        each point. Multiply $\psi$ at every grid point by
+        $\displaystyle e^{\,+i\,(\ko/n_0)\,\dn(x, y)\,dz}$.
+  \item \textbf{The diffraction step.} Without $\dn$, every plane wave $e^{i(q_x x + q_y y)}$ only gets a phase. So take
+        the Fourier transform of $\psi$ in both directions (\code{fft2}), multiply by
+        $\displaystyle e^{\,-i\,(q_x^2 + q_y^2)\,dz/(2\ko)}$, and transform back (\code{ifft2}).
+\end{enumerate}
+
+The wavenumbers of the grid are $q = 2\pi m/(N\,dx)$. The Fourier transform of the computer has them in this order:
+$m = 0, 1, \dots, N/2 - 1, -N/2, \dots, -1$. Make two matrices $q_x$ and $q_y$ from them, in the same way as $X$ and
+$Y$ are made from $x$.
+
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\footnotesize,node distance=5.5mm,
+    box/.style={draw=line,line width=0.6pt,rounded corners=2.5pt,fill=white,inner xsep=5pt,inner ysep=5pt,align=center,text=ink,minimum height=10.5mm},
+    op/.style={box,fill=surface2,draw=surface2},
+    arr/.style={-{Stealth[length=5pt,width=4.5pt]},line width=0.7pt,draw=ink2}]
+  \node[box] (a) {$\psi(x, y)$\\at $z$};
+  \node[op,right=of a] (b) {$\times\; e^{+i(\ko/n_0)\,\dn\,dz}$\\at every point};
+  \node[box,right=of b] (c) {\code{fft2}};
+  \node[op,right=of c] (d) {$\times\; e^{-i(q_x^2+q_y^2)\,dz/(2\ko)}$\\for every wavenumber};
+  \node[box,right=of d] (e) {\code{ifft2}};
+  \node[box,right=of e] (f) {$\psi(x, y)$\\at $z + dz$};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e); \draw[arr] (e) -- (f);
+  \draw[arr,rounded corners=4pt] (f.south) -- ++(0,-4.5mm) -| (a.south);
+  \node[text=ink2,anchor=north] at ($(a.south)!0.5!(f.south)+(0,-4.9mm)$) {again and again: 400 steps of \SI{5}{\micro\metre} are \SI{2}{\milli\metre}};
+  \node[text=ink2,anchor=south] at (b.north) {index step};
+  \node[text=ink2,anchor=south] at ($(c.north)!0.5!(e.north)$) {diffraction step};
+\end{tikzpicture}
+\captionof{figure}{One step of the length $dz$.}
+\label{fig:step}
+\end{center}
+
+\section{Your tasks}\label{sec:tasks}
+
+These are the nine questions of the workbook. The workbook checks each number.
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.6em,itemsep=3.2pt,before={\interlinepenalty10000\relax}]
+  \item \textbf{By hand.} One waveguide stands at $x = 0$, $y = 0$. How many grid points of the row $y = \SI{2}{\micro\metre}$
+        lie inside the circle $x^2 + y^2 \le r^2$?
+  \item \textbf{The index grid.} Make the matrices $X$ and $Y$ that hold the $x$ and the $y$ of every grid point
+        (\code{meshgrid}). Then $\dn$ is $\dno$ where $X^2 + Y^2 \le r^2$, and 0 elsewhere. How many grid points have
+        $\dn > 0$? Look at your matrix: \code{plt.imshow(dn)} in Python, \code{imagesc(dn)} in MATLAB.
+  \item \textbf{The diffraction step, tested in glass.} Fill in the diffraction step. Leave the index step as it is:
+        this is glass without a waveguide, $\dn = 0$. Make 40 steps with the beam at the centre. What is $|\psi|^2$ at
+        $x = 0$, $y = 0$ after these \SI{200}{\micro\metre}? It must agree with the formula for this beam,
+        $1/\bigl(1 + (z/z_R)^2\bigr)$ with $z_R = \ko w_0^2/2$.
+  \item \textbf{One waveguide.} Now fill in the index step too, with the index grid of task~2. Start with the same
+        beam again and make 400 steps, up to $z = \SI{2}{\milli\metre}$. Which part of the light is inside the waveguide?
+        Add $|\psi|^2$ over the points with $\dn > 0$ and divide by the sum over all points.
+  \item \textbf{The field.} Plot $|\psi(x, y)|^2$ at $z = \SI{2}{\milli\metre}$. Where is the light? What you see is the
+        mode of the waveguide.
+  \item \textbf{The coupler.} The index grid is now the sum of two waveguides, at $x = \SI{-8}{\micro\metre}$ and at
+        $x = \SI{+8}{\micro\metre}$. Start the beam on the left waveguide and make 600 steps, up to
+        $z = \SI{3}{\milli\metre}$. Which part of the light is in the right half of the grid, $x \ge 0$?
+  \item \textbf{Half of the light.} Go on step by step. At which $z$ is half of the light at $x \ge 0$ for the first time?
+  \item \textbf{The coupling.} For two coupled waveguides the part of the light in the second one is $\sin^2(Jz)$. It is
+        one half where $Jz = \pi/4$. Calculate $J$ in \si{\per\milli\metre} from your $z$ of task~7. Compare with the
+        measured coupling~\cite{juergensen}: \mbox{$J(s) = \SI{6.672}{\per\milli\metre}\cdot e^{-0.2348\,s/\si{\micro\metre}}$.}
+  \item \textbf{The fields of the coupler.} Plot $|\psi(x, y)|^2$ at $z = 0$, at the $z$ of task~7 and at
+        $z = \SI{10}{\milli\metre}$. Where is the light at \SI{10}{\milli\metre}?
+\end{enumerate}
+
+\section{Code to start from}\label{sec:code}
+
+Both programs run as they are and show the beam at the start. The three places marked with \emph{your} are your
+work. You do not have to type them: the first card of this part in the workbook has both as files,
+\href{\site/notes/bpm_start.py}{\code{bpm\_start.py}} and \href{\site/notes/bpm_start.m}{\code{bpm\_start.m}}.
+\nopagebreak
+
+\noindent
+\begin{minipage}[t]{0.492\textwidth}
+{\sffamily\bfseries\small Python}
+\begin{lstlisting}[style=py]
+import numpy as np
+import matplotlib.pyplot as plt
+
+N = 64                # points in x and in y
+dx = 1.0              # spacing in um
+x = (np.arange(N) - N//2)*dx    # -32 ... 31
+X, Y = np.meshgrid(x, x)        # x, y of all points
+
+lam = 1.03            # wavelength in um
+n0 = 1.5              # index of the glass
+k0 = 2*np.pi*n0/lam   # in 1/um
+
+# wavenumbers, in the order of the FFT
+q = 2*np.pi*np.fft.fftfreq(N, dx)
+QX, QY = np.meshgrid(q, q)
+
+dn = np.zeros((N, N)) # your index grid (task 2)
+
+# the beam at z = 0, as complex numbers
+w0 = 5.0
+psi = np.exp(-(X**2 + Y**2)/w0**2) + 0j
+
+def step(psi, dn, dz):
+    psi = psi*1.0     # your index step
+    phi = np.fft.fft2(psi)
+    phi = phi*1.0     # your diffraction step
+    return np.fft.ifft2(phi)
+
+for n in range(40):   # 40 steps of 5 um
+    psi = step(psi, dn, 5.0)
+
+box = [-32.5, 31.5, -32.5, 31.5]
+plt.imshow(abs(psi)**2, origin='lower', extent=box)
+plt.xlabel('x (um)'); plt.ylabel('y (um)')
+plt.colorbar(); plt.show()
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.492\textwidth}
+{\sffamily\bfseries\small MATLAB}
+\begin{lstlisting}[style=m]
+N = 64;               % points in x and in y
+dx = 1;               % spacing in um
+x = (-N/2 : N/2-1)*dx;          % -32 ... 31
+[X, Y] = meshgrid(x, x);        % x, y of all points
+
+lam = 1.03;           % wavelength in um
+n0 = 1.5;             % index of the glass
+k0 = 2*pi*n0/lam;     % in 1/um
+
+% wavenumbers, in the order of the FFT
+m = [0 : N/2-1, -N/2 : -1];
+q = 2*pi*m/(N*dx);
+[QX, QY] = meshgrid(q, q);
+
+dn = zeros(N, N);     % your index grid (task 2)
+
+% the beam at z = 0
+w0 = 5;
+psi = exp(-(X.^2 + Y.^2)/w0^2);
+
+dz = 5;
+for n = 1:40          % 40 steps of 5 um
+    psi = psi.*1;     % your index step
+    phi = fft2(psi);
+    phi = phi.*1;     % your diffraction step
+    psi = ifft2(phi);
+end
+
+imagesc(x, x, abs(psi).^2)
+set(gca, 'YDir', 'normal'); axis image
+xlabel('x (um)'); ylabel('y (um)')
+colorbar
+\end{lstlisting}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.665\textwidth}
+\vspace{0pt}
+\textbf{Lines that you will need.} A comparison of matrices gives a matrix of \emph{true} and \emph{false}. In a
+product, true counts as 1 and false as 0. In the brackets of a matrix, it picks the entries where it is true.
+
+\smallskip
+{\footnotesize\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}l@{\hspace{9pt}}l@{\hspace{9pt}}l@{}}
+\toprule
+ & {\sffamily\bfseries Python} & {\sffamily\bfseries MATLAB} \\
+\midrule
+Is a point inside the circle? & \cc|X**2 + Y**2 <= r**2| & \cc|X.^2 + Y.^2 <= r^2| \\
+How many points have $\dn > 0$? & \cc|np.sum(dn > 0)| & \cc|sum(dn(:) > 0)| \\
+The brightness $|\psi|^2$ & \cc|I = abs(psi)**2| & \cc|I = abs(psi).^2| \\
+\quad at $x = 0$, $y = 0$ & \cc|I[N//2, N//2]| & \cc|I(N/2+1, N/2+1)| \\
+\quad added over the points with $\dn > 0$ & \cc|np.sum(I[dn > 0])| & \cc|sum(I(dn > 0))| \\
+\quad added over all points & \cc|np.sum(I)| & \cc|sum(I(:))| \\
+$e^{ia}$ for every entry of a matrix $a$ & \cc|np.exp(1j*a)| & \cc|exp(1i*a)| \\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\textwidth}
+\vspace{0pt}
+\centering
+\includegraphics[width=0.96\linewidth]{start_beam.png}
+\captionsetup{skip=2pt}
+\captionof{figure}{What the Python program shows before you change it. MATLAB uses other colours.}
+\label{fig:start}
+\end{minipage}
+
+\clearpage
+\section{If a number is wrong: the usual mistakes}
+
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,before={\interlinepenalty10000\relax}]
+  \item \textbf{Units.} All lengths in the program are in micrometres. \SI{2}{\milli\metre} are \SI{2000}{\micro\metre}, 400 steps.
+  \item \textbf{The two phases.} $\ko$ contains $n_0$. The index step has $\ko/n_0$ and a plus sign. The diffraction
+        step has $2\ko$ and a minus sign. Both need the complex unit: \code{1j} in Python, \code{1i} in MATLAB.
+  \item \textbf{The Fourier transform.} Use \code{fft2} and \code{ifft2}, not \code{fft}. The wavenumbers need the factor
+        $2\pi$ and the order of the FFT, as in the code above.
+  \item \textbf{The loop.} Store the result of every step in $\psi$ again. Start every new run with the beam of $z = 0$.
+        A check: the sum of $|\psi|^2$ over all points must be the same after every step.
+  \item \textbf{The edges.} The rim belongs to the waveguide: compare with $\le r^2$, not with $< r^2$. The column
+        $x = 0$ belongs to the right half: $x \ge 0$.
+  \item \textbf{Counting.} The point $x = 0$, $y = 0$ has the index $N/2$ in Python, which counts from 0, and
+        $N/2 + 1$ in MATLAB.
+  \item \textbf{MATLAB.} Products and powers of matrices need the point, \code{.*} and \code{.\textasciicircum}. Without
+        it MATLAB takes the matrix product and gives no error. \code{sum(A(:))} adds all entries of a matrix.
+  \item \textbf{The step.} Keep $dz = \SI{5}{\micro\metre}$. On this grid a step must be shorter than
+        $2\ko\,dx^2/\pi = \SI{5.8}{\micro\metre}$. A longer step gives a wrong coupling.
+  \item \textbf{The grid has no walls.} Light that leaves on one side comes back in on the other. The grid is
+        \SI{64}{\micro\metre} wide, enough for two waveguides.
+\end{itemize}
+
+\begin{morebox}
+\textbf{If you are done.}
+\begin{enumerate}[label=\textbf{\alph*)},leftmargin=1.7em,itemsep=2pt,topsep=3pt]
+  \item \emph{How do you change the coupling?} (Task~10a of the sheet.) Repeat tasks 6 to 8 for the distances
+        $s = 12$, 14, 18 and \SI{20}{\micro\metre}. Plot $\ln J$ against $s$. Is it a straight line? Compare its slope
+        with the \SI{0.2348}{\per\micro\metre} of the measurement.
+  \item \emph{How do you add an on-site term?} (Task~10b.) Raise the index contrast of the right waveguide by
+        \SI{5}{\percent}, to $2.1\cdot 10^{-3}$. Which part of the light goes over at most? Why not all of it?
+  \item Change the radius or $\dno$ of both waveguides. Look at the mode again (task~5) and explain what happens to $J$.
+  \item More waveguides need a larger grid, for example $N = 128$. The part \emph{SSH chain of waveguides} of the
+        workbook goes on from here, with one direction across the glass.
+\end{enumerate}
+\end{morebox}
+
+\begingroup
+\renewcommand{\section}[2]{}
+\small
+\begin{thebibliography}{1}
+\bibitem{juergensen} M.~J\"urgensen, S.~Mukherjee, C.~J\"org, M.~C.~Rechtsman,
+  \emph{Quantized fractional Thouless pumping of solitons}, Nature Physics \textbf{19}, 420 (2023). The measured
+  coupling $J(s)$ is in its supplementary information.
+\end{thebibliography}
+\endgroup
+
+\end{document}
