@@ -170,7 +170,7 @@ function showContents() {
   if (figure.parentElement !== frame) frame.appendChild(figure);
   frame.classList.add('home');
   const row = (p) => { const n = questions(p), k = solvedCount(p); return `<a class="toc-part${k === n ? ' done' : ''}" href="#${p.id}"><span class="toc-title">${p.title}</span><span class="toc-meta">${k === n ? '✓ done' : k ? `${k} of ${n}` : `${n} questions`}</span></a>`; };
-  card.innerHTML = `<h2>Workbook</h2><p class="step-text">Small questions, one on the screen at a time. Every answer is checked at once. A wrong answer gets a hint; after two wrong answers you can open the worked answer. You can skip a question and come back to it later. Choose a part.</p>${GROUPS.map((g) => `<section class="toc-group"><h3><b>${g.title}</b> · ${g.about}${g.demo ? ` <a class="toc-demo" href="${g.demo}">interactive page</a>` : ''}</h3>${g.parts.map(row).join('')}</section>`).join('')}`;
+  card.innerHTML = `<h2>Workbook</h2><p class="step-text">Small questions, one on the screen at a time. Every answer is checked at once. A wrong answer gets a hint; after two wrong answers you can open the worked answer. You can skip a question and come back to it later. Choose a part.</p>${GROUPS.map((g) => `<section class="toc-group"><h3><b>${g.title}</b> · ${g.about}${g.demo ? ` <a class="toc-demo" href="${g.demo}">interactive page</a>` : ''}${g.notes ? ` <a class="toc-demo" href="${g.notes}" target="_blank" rel="noopener">notes (PDF)</a>` : ''}</h3>${g.parts.map(row).join('')}</section>`).join('')}`;
   chips(); document.title = 'Quantum Simulators Workbook';
   if (location.hash && location.hash !== `#${HOME}`) history.replaceState(null, '', `#${HOME}`);
   window.scrollTo(0, 0);

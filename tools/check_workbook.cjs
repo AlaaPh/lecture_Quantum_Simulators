@@ -15,15 +15,16 @@
 // Then: the contents with what is done, the progress after a reload, the address of a part, Back, "Start this part
 // again", stored answers that are no longer right, Skip (a question that is passed stays open, the page stays at its
 // card after a reload, the last card names the open questions and leads to the first of them), the dark theme, a
-// browser that blocks the storage, the old address steps.html, and the other pages of the app with their link to the
-// workbook.
+// browser that blocks the storage, the notes of Exercise 5 (the link in the contents, the PDF and the two code files on
+// the first card of the round waveguides), the old address steps.html, and the other pages of the app with their link
+// to the workbook.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.join(__dirname, '..', 'app'), PORT = 8771, BASE = `http://localhost:${PORT}`;
 const args = process.argv.slice(2), SHOTS = args.find((a) => !a.startsWith('--')) || null;
 const ONLY = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.pdf': 'application/pdf', '.py': 'text/x-python', '.m': 'text/plain' };
 const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0].split('#')[0]));
   fs.readFile(file, (err, data) => { if (err) { res.writeHead(404); res.end('not found'); } else { res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' }); res.end(data); } });
@@ -236,6 +237,19 @@ async function skipWalk(browser, PARTS, width, height, label) {
 
   // the old address and the other pages
   const op = await browser.newPage(), oe = []; op.on('pageerror', (e) => oe.push(String(e))); op.on('console', (m) => { if (m.type() === 'error') oe.push(m.text()); });
+  // the notes of Exercise 5: one link in the contents; the PDF and the two code files on the first card of the part
+  await op.goto(`${BASE}/workbook.html#contents`); await op.waitForSelector('.toc-part');
+  const noteLinks = await op.evaluate(() => [...document.querySelectorAll('.toc-group')].map((g) => [g.querySelector('h3 b').textContent, [...g.querySelectorAll('h3 a')].filter((a) => a.textContent === 'notes (PDF)').map((a) => a.getAttribute('href')).join(' ')]).filter(([, h]) => h));
+  report(noteLinks.length === 1 && noteLinks[0][0] === 'Exercise 5' && noteLinks[0][1] === 'notes/exercise5_bpm.pdf', 'contents: Exercise 5 has the link to its notes', JSON.stringify(noteLinks));
+  await op.setViewportSize({ width: 320, height: 640 });
+  await op.goto(`${BASE}/workbook.html#round`); await op.waitForSelector('.step-files a');
+  const noteFiles = await op.evaluate(() => [...document.querySelectorAll('.step-files a')].map((a) => a.getAttribute('href')));
+  report(noteFiles.join(' ') === 'notes/exercise5_bpm.pdf notes/bpm_start.py notes/bpm_start.m' && await overflow(op) <= 0, 'round, first card: the notes and the two code files, without sideways scroll at 320 px', noteFiles.join(' '));
+  for (const f of noteFiles) {
+    const r = await op.request.get(`${BASE}/${f}`), body = await r.body(), head = body.subarray(0, 60).toString();
+    report(r.status() === 200 && body.length > 500 && (f.endsWith('.pdf') ? head.startsWith('%PDF') : /Beam propagation, the code to start from/.test(head)), `${f} is there`, `${r.status()}, ${body.length} bytes`);
+  }
+  await op.setViewportSize({ width: 1280, height: 820 });
   await op.goto(`${BASE}/steps.html`); await op.waitForURL(/workbook\.html/); await op.waitForSelector('.toc-part');
   report(true, 'steps.html leads to the workbook');
   for (const name of ['index.html', 'exercise2.html', 'exercise3.html', 'builder.html']) {
