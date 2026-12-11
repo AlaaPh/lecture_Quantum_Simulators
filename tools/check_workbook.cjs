@@ -41,7 +41,10 @@ const text = (page, sel) => page.evaluate((s) => { const e = document.querySelec
 const inked = (page) => page.evaluate(() => { const c = document.getElementById('pic'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; });
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const strip = (html) => html.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
-const openPart = async (page, id) => { await page.goto(`${BASE}/workbook.html#${id}`); await page.waitForFunction((x) => document.querySelector('#parts a.active')?.getAttribute('href') === `#${x}`, id); };
+// On the contents the picture is hidden. When a part opens, its canvas gets its size, and with it the picture, in the
+// next frame that the page renders. A look before that frame finds an empty canvas of 10 x 10, so wait for the frame.
+const frame = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+const openPart = async (page, id) => { await page.goto(`${BASE}/workbook.html#${id}`); await page.waitForFunction((x) => document.querySelector('#parts a.active')?.getAttribute('href') === `#${x}`, id); await frame(page); };
 const toEnd = async (page) => { for (let n = 0; n < 40 && await page.$('#again') === null; n++) await page.click('#next'); };      // through solved cards to the last one
 async function answer(page, q, what) {
   const a = q[what];
